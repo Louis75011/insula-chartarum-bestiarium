@@ -11,12 +11,12 @@
 <meta property="og:title" content="Insula Chartarum : Bestiarium TCG">
 <meta property="og:description" content="Jeu d&#x27;exploration et de duels de cartes en HD-2D : deux mondes, 67 cartes, boosters, négoce et évolutions.">
 <meta property="og:url" content="https://insula-chartarum-bestiarium.vercel.app/">
-<meta property="og:image" content="https://insula-chartarum-bestiarium.vercel.app/img/partage.jpg">
+<meta property="og:image" content="https://insula-chartarum-bestiarium.vercel.app/img/partage.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Aperçu de Insula Chartarum : Bestiarium TCG">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://insula-chartarum-bestiarium.vercel.app/img/partage.jpg">
+<meta name="twitter:image" content="https://insula-chartarum-bestiarium.vercel.app/img/partage.jpg?v=2">
 <meta name="theme-color" content="#0c0a09">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -136,7 +136,7 @@
   @keyframes summonFlash { 0% { opacity: .9; } 25% { opacity: .15; } 100% { opacity: 0; } }
   @keyframes summonCircle { 0% { opacity: 0; transform: scale(.2) rotate(0deg); } 30% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15) rotate(100deg); } }
   @keyframes summonBanner { 0% { opacity: 0; transform: scaleY(.1); } 20% { opacity: 1; transform: scaleY(1); } 100% { opacity: 1; transform: scaleY(1); } }
-  body.game-paused #summon-fx * { animation-play-state: paused; }
+  body.game-paused #summon-fx *, body.game-paused .step-coin-pop { animation-play-state: paused; }
 </style>
 </head>
 <body>
@@ -230,7 +230,7 @@
     <button id="menu-fab" onclick="UI.toggleMainMenu()" class="hidden absolute bottom-4 right-4 z-20 hd-btn-primary rounded-full px-4 py-3 text-sm shadow-xl flex items-center gap-2" title="Ouvrir le menu (M, ou Y à la manette)">
       <span class="text-lg leading-none">☰</span><span class="font-bold">MENU</span>
     </button>
-    <div class="absolute bottom-1 left-2 z-10 text-[10px] text-stone-500 pointer-events-none"><span data-version>v1.3.0</span> • F = plein écran</div>
+    <div class="absolute bottom-1 left-2 z-10 text-[10px] text-stone-500 pointer-events-none"><span data-version>v1.4.0</span> • F = plein écran</div>
 
     <!-- ÉCRAN TITRE HD-2D -->
     <div id="title-screen" class="absolute inset-0 z-40 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-stone-950/75 via-stone-900/70 to-stone-950/90 backdrop-blur-[2px]">
@@ -257,6 +257,7 @@
           <button onclick="toggleFullscreen()" class="hd-btn rounded-xl px-4 py-3 text-sm font-semibold" title="Plein écran (F)">⛶ Plein écran</button>
         </div>
         <div class="title-tools">
+          <button id="btn-guide" onclick="Guide.overview()" class="hd-btn rounded-lg px-3 py-2 text-xs font-semibold">❓ Comment jouer</button>
           <button id="btn-portal" onclick="Salle.goPortal()" data-pad-last class="hd-btn rounded-lg px-3 py-2 text-xs font-semibold">🎲 Salle de jeux</button>
           <button onclick="Salle.open()" class="hd-btn rounded-lg px-3 py-2 text-xs font-semibold" title="Pause et réglages (Échap, Start)">⚙️ Réglages</button>
           <button onclick="AudioEngine.toggleMusic()" data-mute="music" data-long class="hd-btn rounded-lg px-3 py-2 text-xs font-semibold">🎵 Musique</button>
@@ -655,6 +656,7 @@
 <script src="js/ui.js"></script>
 <script src="js/records.js"></script>
 <script src="js/deckeditor.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/pad.js"></script>
 <script src="js/extras.js"></script>
 </body>

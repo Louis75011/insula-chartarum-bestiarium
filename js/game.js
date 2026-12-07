@@ -145,6 +145,7 @@ const Game = (() => {
     const mb = document.getElementById('menu-fab'); if (mb) mb.classList.remove('hidden');
     updateHUD();
     AudioEngine.setBGM(bgmNow());
+    Guide.first('exploration');
   }
   function backToTitle() {
     saveIfPlaying();
@@ -192,6 +193,13 @@ const Game = (() => {
     cx = ww <= vw ? (ww - vw) / 2 : Math.max(0, Math.min(ww - vw, cx));
     cy = wh <= vh ? (wh - vh) / 2 : Math.max(0, Math.min(wh - vh, cy));
     return { x: cx, y: cy };
+  }
+  /* Viewport rectangle of the player on the canvas (tutorial bubbles). */
+  function playerRect() {
+    const r = canvas.getBoundingClientRect();
+    const ts = tileSize();
+    const cam = camera(r.width, r.height, ts);
+    return { x: r.left + state.px * ts - cam.x - ts * 0.3, y: r.top + state.py * ts - cam.y - ts * 0.78, w: ts * 0.6, h: ts };
   }
   function tileAt(mapId, tx, ty) {
     const g = grids[mapId]; const m = MAPS[mapId];
@@ -885,7 +893,7 @@ const Game = (() => {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
     if (typeof Pad !== 'undefined') Pad.poll(dt);
-    if (!window.Salle || !Salle.isOpen()) { update(dt); Duel.tick(dt); }
+    if (!window.Salle || !Salle.isOpen()) { update(dt); Duel.tick(dt); UI.tick(dt); }
     if (inExplore() || !document.getElementById('title-screen').classList.contains('hidden')) render();
     animId = requestAnimationFrame(loop);
   }
@@ -907,6 +915,6 @@ const Game = (() => {
 
   return {
     SAVE_KEY, initCanvas, startNewGame, loadSavedGame, reloadSave, saveIfPlaying, bgmNow, saveProgress, interact, updateHUD, addXp, addGold, setOutfit, grantCards, rewardFor, backToTitle,
-    deckProblem, getState: () => state, reachabilityReport, walkableIn, grids, xpNeeded, enterWorld
+    deckProblem, playerRect, getState: () => state, reachabilityReport, walkableIn, grids, xpNeeded, enterWorld
   };
 })();

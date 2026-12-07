@@ -140,6 +140,7 @@ const Duel = (() => {
     AudioEngine.SFX.draw();
     log(`Le duel contre ${npc.name} commence ! (${prizeCount} Récompenses)`);
     renderDuel();
+    Guide.first('duel');
   }
 
   function log(msg) {

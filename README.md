@@ -8,7 +8,7 @@ Jeu d'exploration et de duels de cartes en HD-2D, jouable directement dans le na
 
 - **Deux mondes** : Insula Prima (douze bâtiments, un fleuve à trois ponts, un port) et Insula Ultima (quatre gardiens, quatre Élites, un Empereur). Le port reste fermé tant que le Champion de la Citadelle n'est pas sacré ; trois navires y attendent.
 - **67 cartes** : 5 Énergies, 53 créatures en cinq éléments (Ignis, Natura, Aqua, Fulmen, Umbra) avec évolutions, et 9 stratagèmes (objets, dresseurs, pièges face verso). Chaque créature a sa propre silhouette, son visage et sa palette.
-- **Duels** au tour par tour : 3 cartes Récompenses (4 contre les boss), Faiblesse ×2, Résistance -20, évolutions, retraite, pièges.
+- **Duels** au tour par tour : 3 cartes Récompenses (4 contre le Grand Maître et l'Empereur), Faiblesse ×2, Résistance -20, évolutions, retraite, pièges.
 - **Aucune perte** : une défaite ne coûte jamais ni carte ni denier. Chaque victoire rapporte des Deniers, de l'expérience et **une carte** tirée du deck adverse. On peut rejouer le même duelliste autant de fois qu'on veut (revanche : moins de Deniers, mais l'expérience et la carte restent).
 - **31 duellistes** : dresseurs de plein air, disciples et maîtres des trois clubs, palestre, citadelle, gardiens et Élites du second monde.
 - **Négoce** : boosters scellés, vitrine de cartes à l'unité renouvelée après chaque duel, rachat des doublons. Les Deniers viennent des duels et, en petite quantité, des pas.
@@ -18,6 +18,16 @@ Jeu d'exploration et de duels de cartes en HD-2D, jouable directement dans le na
 - Église Sainte-Marie, ouverte dès le début : curé en soutane, bénédiction et socle de sauvegarde au crucifix.
 - Sauvegarde dans le navigateur, transportable d'un appareil à l'autre par un code.
 - **Records** à comparer entre amis, dans le menu de pause.
+
+## Comment jouer
+
+1. Marcher jusqu'au laboratoire du Professeur Mason (sud-ouest) et choisir un deck de 30 cartes.
+2. Parler à un duelliste (marqué ⚔) et lancer le duel.
+3. En duel, toucher une carte de la main : une Énergie va sur la créature Active (une seule par tour), une créature de Base va au Banc, une évolution se pose sur sa créature d'origine, en jeu depuis au moins un tour.
+4. Lancer une technique : l'attaque termine le tour, les Énergies restent en place. Sans attaque possible, « Fin du Tour ».
+5. Chaque créature adverse K.O. donne une Récompense. On gagne en les prenant toutes, ou quand l'adversaire n'a plus de créature.
+
+À la première exploration puis au premier duel, quelques bulles montrent cela sur l'écran réel : le jeu est figé pendant ce temps, et on peut les passer. Le bouton « Comment jouer » de l'écran titre en donne un résumé et les réarme pour la partie suivante ; « Comment jouer » dans la pause les revoit pour l'écran en cours.
 
 ## Commandes
 
@@ -89,8 +99,10 @@ js/shop.js              négoce
 js/ui.js                fenêtres, menu, profil et quêtes
 js/records.js           records affichés dans le menu de pause
 js/deckeditor.js        éditeur de deck et bestiaire
+js/guide.js             bulles d'aide (exploration, duel, résumé)
 js/pad.js               manette et navigation au clavier dans les fenêtres
 js/extras.js            plein écran, version, service worker, démarrage
+img/partage.jpg         bannière affichée quand le lien est partagé
 sw.js                   service worker (réseau d'abord, cache en secours)
 manifest.webmanifest    PWA
 vercel.json             en-têtes

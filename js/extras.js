@@ -1,7 +1,7 @@
 /* ============================================================================
    INSULA CHARTARUM - Extras : version, plein écran, service worker, démarrage
 ============================================================================ */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 
 (function () {
   const $ = id => document.getElementById(id);
@@ -71,7 +71,8 @@ const APP_VERSION = '1.3.0';
     canOpenByPad: () => !UI.isModalOpen(),
     button: false,
     saveKeys: [Game.SAVE_KEY, 'insula_chartarum_mute'],
-    records: () => Records.rows()
+    records: () => Records.rows(),
+    guide: () => Guide.current()
   });
   Records.trackSave();
 

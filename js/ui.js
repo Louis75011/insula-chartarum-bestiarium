@@ -4,7 +4,7 @@
 const UI = (() => {
   const $ = id => document.getElementById(id);
   const MODALS = ['sign-modal', 'dialogue-modal', 'shop-modal', 'main-menu-modal'];
-  let toastTimer = 0;
+  let toastLeft = 0;
   let aspectIdx = 0;
   let menuTab = 'deck';
 
@@ -16,8 +16,13 @@ const UI = (() => {
     const el = $('toast-banner');
     el.textContent = msg;
     el.classList.remove('hidden');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+    toastLeft = 3.4;
+  }
+  /* Called by the game loop, which stops while the game is paused. */
+  function tick(dt) {
+    if (toastLeft <= 0) return;
+    toastLeft -= dt;
+    if (toastLeft <= 0) $('toast-banner').classList.add('hidden');
   }
 
   /* ---------- Pancartes ---------- */
@@ -145,6 +150,6 @@ const UI = (() => {
     setTimeout(() => window.dispatchEvent(new Event('resize')), 300);
   }
 
-  return { toast, openSign, closeSign, openDialogue, closeDialogue, openShop, closeShop, openMainMenu, closeMainMenu, toggleMainMenu,
+  return { toast, tick, openSign, closeSign, openDialogue, closeDialogue, openShop, closeShop, openMainMenu, closeMainMenu, toggleMainMenu,
     switchMenuTab, closeAllModals, closeTopModal, isModalOpen, cycleAspect, esc };
 })();

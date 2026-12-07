@@ -68,6 +68,7 @@ const Pad = (() => {
     const p = getPad();
     if (!p) { Input.pad.x = 0; Input.pad.y = 0; return; }
     const b = i => !!(p.buttons[i] && p.buttons[i].pressed);
+    if (p.buttons.some(x => x.pressed) || p.axes.some(v => Math.abs(v) > 0.5)) Guide.used('pad');
     if (window.Salle && Salle.isOpen()) {
       // The pause menu owns the pad; remember held buttons so they do not fire on return.
       for (let i = 0; i < p.buttons.length; i++) prev[i] = b(i);
