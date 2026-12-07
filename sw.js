@@ -5,7 +5,7 @@
  * - Polices Google : cache puis rafraîchissement en arrière-plan.
  * Pour forcer une mise à jour chez tous les joueurs, incrémenter VERSION.
  */
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.1.0';
 const CACHE = `insula-${VERSION}`;
 const CACHEABLE_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = ['./', 'index.html', 'css/tailwind.css', 'js/cards-data.js', 'js/cardart.js', 'js/cards-render.js', 'js/audio.js', 'js/maps.js', 'js/game.js', 'js/duel.js', 'js/shop.js', 'js/ui.js', 'js/deckeditor.js', 'js/pad.js', 'js/extras.js', 'manifest.webmanifest', 'icons/icon.svg'];

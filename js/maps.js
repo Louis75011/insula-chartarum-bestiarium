@@ -5,9 +5,10 @@
     9 sol labo, 10 comptoir/table, 11 parquet, 12 sol Ignis, 13 brasero,
    14 sol Natura, 15 marbre, 16 ponton, 17 sol volcanique, 18 ruines,
    19 étagère, 20 lit, 21 plante en pot, 22 tapis, 23 barrière du port,
-   24 clôture, 26 tonneau, 27 sol Aqua, 28 sable d'arène
+   24 clôture, 26 tonneau, 27 sol Aqua, 28 sable d'arène,
+   29 banc d'église, 30 autel, 31 vitrail
 ============================================================================ */
-const BLOCKING_TILES = [0, 5, 6, 8, 10, 13, 19, 20, 21, 23, 24, 26];
+const BLOCKING_TILES = [0, 5, 6, 8, 10, 13, 19, 20, 21, 23, 24, 26, 29, 30, 31];
 
 /* ---------- Decks (30 cartes exactement) ---------- */
 function makeDeck(creatures, energies, trainers) {
@@ -79,7 +80,7 @@ const ISLAND_BUILDINGS = [
   { id: 'club_ignis', x: 4, y: 8, w: 5, h: 4, door: 6, style: 'ignis', roof: '#b91c1c', wall: '#fee2e2', badge: '🔥', plaque: 'CLUB IGNIS', kind: 'Arène du Feu' },
   { id: 'clinic', x: 12, y: 8, w: 5, h: 4, door: 14, style: 'clinic', roof: '#e2e8f0', wall: '#ffffff', badge: '✚', plaque: 'VALETUDINARIUM', kind: 'Centre médical' },
   { id: 'citadel', x: 18, y: 3, w: 7, h: 5, door: 21, style: 'citadel', roof: '#b45309', wall: '#fde68a', badge: '👑', plaque: 'ARX MAGISTRORUM', kind: 'Citadelle des Maîtres', lockedUntilMedals: true },
-  { id: 'house_a', x: 24, y: 8, w: 4, h: 4, door: 25, style: 'closed', roof: '#78716c', wall: '#d6d3d1', badge: '🔒', plaque: 'DOMUS LIVIAE', kind: 'Maison fermée', closed: true },
+  { id: 'church', x: 23, y: 8, w: 5, h: 4, door: 25, style: 'church', roof: '#334155', wall: '#f1e9d6', badge: '⛪', plaque: 'ECCLESIA S. MARIAE', kind: 'Église, ouverte à tous' },
   { id: 'home', x: 29, y: 8, w: 5, h: 4, door: 31, style: 'home', roof: '#ea580c', wall: '#ffedd5', badge: '🏠', plaque: 'DOMUS TUA', kind: 'Votre maison' },
   { id: 'house_c', x: 35, y: 8, w: 4, h: 4, door: 36, style: 'closed', roof: '#57534e', wall: '#e7e5e4', badge: '🔒', plaque: 'DOMUS CORVI', kind: 'Maison fermée', closed: true },
   { id: 'club_aqua', x: 36, y: 3, w: 5, h: 4, door: 38, style: 'aqua', roof: '#0369a1', wall: '#e0f2fe', badge: '💧', plaque: 'CLUB AQUA', kind: 'Arène des Flots' },
@@ -149,7 +150,7 @@ const SIGN_TEXT = {
   club_aqua: ['Pavillon marin bordé de fontaines. Battez les disciples, puis la maîtresse, pour la Médaille Aqua.', '• Disciple Ondine\n• Disciple Marée\n• Maîtresse Marina (Médaille Aqua)'],
   citadel: ['Forteresse des Grands Maîtres, close tant que vous ne portez pas les trois Médailles des Clubs.', '• Grand Maître Aurelius (Champion de l’île)'],
   palaestra: ['Salle d’entraînement ouverte à tous : trois adversaires de force croissante, idéaux pour gagner de l’expérience et des cartes.', '• Novice Tiro\n• Gladiateur Maximus\n• Maîtresse d’armes Lucilla'],
-  house_a: ['La maison de Livia. Les volets sont clos : personne n’y répond.', '• Fermée'],
+  church: ['L’ancienne maison de Livia, relevée en église Sainte-Marie. La porte reste ouverte à tous : on y prie, et le socle près de l’autel garde la mémoire du voyage.', '• Abbé Benoît (curé)\n• Socle au crucifix (sauvegarde)'],
   house_c: ['La maison de Corvus. Une chaîne rouille sur la porte.', '• Fermée'],
   harbor_office: ['Bureau du port. Les registres ne s’ouvriront qu’au Champion de l’île, qui obtiendra le Laissez-Passer Maritime.', '• Fermée (ouvre après la Citadelle)']
 };
@@ -173,7 +174,7 @@ const MAPS = {
       { x: 6, y: 11, target: 'club_ignis', label: 'Entrer : Club Ignis' },
       { x: 14, y: 11, target: 'clinic', label: 'Entrer : Valetudinarium' },
       { x: 21, y: 7, target: 'citadel', label: 'Entrer : Citadelle des Grands Maîtres', requiresAllMedals: true },
-      { x: 25, y: 11, locked: 'La maison de Livia est fermée. Les volets sont clos.', label: 'Porte close' },
+      { x: 25, y: 11, target: 'church', label: 'Entrer : Église Sainte-Marie', sound: 'bell' },
       { x: 31, y: 11, target: 'home', label: 'Entrer : Domus Tua (votre maison)' },
       { x: 36, y: 11, locked: 'La maison de Corvus est verrouillée par une chaîne.', label: 'Porte close' },
       { x: 38, y: 6, target: 'club_aqua', label: 'Entrer : Club Aqua' },
@@ -181,7 +182,7 @@ const MAPS = {
     ],
     npcs: [
       { id: 'scout_leo', name: 'Éclaireur Léo', role: 'Guide d’Insula Prima', x: 23.8, y: 22.6, color: '#38bdf8', hair: '#fde047',
-        dialogue: 'Salut ! Lis les pancartes devant chaque bâtiment : elles disent qui t’attend à l’intérieur. Commence par le Laboratoire du Professeur Mason, au sud-ouest. Le Menu (bouton en haut à droite, touche M ou Échap) ouvre ton deck.' },
+        dialogue: 'Salut ! Lis les pancartes devant chaque bâtiment : elles disent qui t’attend à l’intérieur. Commence par le Laboratoire du Professeur Mason, au sud-ouest. Et l’église Sainte-Marie, près de la Citadelle, est toujours ouverte. Le Menu (bouton en haut à droite, touche M ou Échap) ouvre ton deck.' },
       { id: 'captain_nauta', name: 'Capitaine Nauta', role: 'Maître du Port', x: 33.6, y: 28.2, color: '#0284c7', hair: '#f8fafc', action: 'port' },
       { id: 'field_flora', name: 'Jardinière Flora', role: 'Dresseuse des prés (+30 Deniers)', x: 7.5, y: 22.6, color: '#86efac', hair: '#365314',
         deckId: 'field_flora', reward: 30, xp: 25, dialogue: 'Mes chenilles deviendront de beaux papillons. Un petit duel entre les fleurs ?' },
@@ -220,6 +221,16 @@ const MAPS = {
   }, 'island', { bx: 31, by: 11 }, [
     { id: 'home_journal', name: 'Lit & Journal de Repos', role: 'Sauvegarde et trophées', x: 3.5, y: 3.4, color: '#f59e0b', hair: '#78350f', action: 'home_rest' },
     { id: 'home_desk', name: 'Atelier de Cartes', role: 'Composition du deck', x: 10.5, y: 3.4, color: '#3b82f6', hair: '#1d4ed8', action: 'home_deck' }
+  ]),
+  church: interior('Ecclesia Sanctae Mariae - Église', 15, 'church', null, (g) => {
+    [2, 3, 10, 11].forEach(x => g[0][x] = 31); [3, 6].forEach(y => { g[y][0] = 31; g[y][13] = 31; });
+    carve(g, 6, 3, 2, 6, 22);
+    for (let x = 5; x <= 8; x++) g[2][x] = 30;
+    [5, 7].forEach(y => { [2, 3, 4, 9, 10, 11].forEach(x => g[y][x] = 29); });
+    g[1][1] = 21; g[1][12] = 21;
+  }, 'island', { bx: 25, by: 11 }, [
+    { id: 'abbe_benoit', name: 'Abbé Benoît', role: 'Curé de Sainte-Marie', x: 4.2, y: 3.5, color: '#0c0a09', hair: '#a8a29e', isPriest: true, action: 'church_priest' },
+    { id: 'save_pedestal', name: 'Socle de sauvegarde', role: 'Carte et crucifix', x: 9.8, y: 3.5, color: '#d6d3d1', hair: '#78716c', isPedestal: true, prompt: 'Sauvegarder au socle', action: 'church_save' }
   ]),
   shop: interior('Mercatus & Taberna - Négoce', 11, 'shop', null, (g) => {
     for (let x = 4; x <= 8; x++) g[3][x] = 10; for (let x = 1; x <= 3; x++) g[1][x] = 19; for (let x = 10; x <= 12; x++) g[1][x] = 19;
@@ -312,7 +323,7 @@ const MAPS = {
 /* ---------- Fabrique d'intérieurs ---------- */
 function interior(name, floor, theme, _unused, furnish, exitMap, exit, npcs) {
   const w = 14, h = 10;
-  const bgm = { lab: 'lab', clinic: 'clinic', home: 'home', shop: 'shop', club: 'club', citadel: 'citadel' }[theme] || 'home';
+  const bgm = { lab: 'lab', clinic: 'clinic', home: 'home', shop: 'shop', club: 'club', citadel: 'citadel', church: 'church' }[theme] || 'home';
   return {
     name, worldTag: 'Monde I', bgm, outdoor: false, w, h, interior: true, floor, theme,
     spawn: { x: 6.5, y: 8.2 },

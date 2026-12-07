@@ -246,7 +246,7 @@ const Game = (() => {
     if (nearby) {
       prompt.classList.remove('hidden');
       const d = nearby.data;
-      document.getElementById('interact-label').textContent = nearby.type === 'portal' ? d.label : nearby.type === 'sign' ? `Lire : ${d.title}` : `Parler à ${d.name}`;
+      document.getElementById('interact-label').textContent = nearby.type === 'portal' ? d.label : nearby.type === 'sign' ? `Lire : ${d.title}` : d.prompt || `Parler à ${d.name}`;
     } else prompt.classList.add('hidden');
   }
 
@@ -279,7 +279,7 @@ const Game = (() => {
       }
       const target = MAPS[d.target];
       const tx = d.tx !== undefined ? d.tx : target.spawn.x, ty = d.ty !== undefined ? d.ty : target.spawn.y;
-      goTo(d.target, tx, ty, 'door');
+      goTo(d.target, tx, ty, d.sound || 'door');
       return;
     }
 
@@ -291,6 +291,8 @@ const Game = (() => {
       case 'home_rest': return openHomeDialogue();
       case 'home_deck': return UI.openMainMenu('deck');
       case 'port': return openPortDialogue();
+      case 'church_priest': return openPriestDialogue();
+      case 'church_save': return openPedestalDialogue();
       case 'return_island':
         return UI.openDialogue('Capitaine Nauta', 'Traversée maritime', '⛵', 'Souhaitez-vous lever l’ancre et retourner au port d’Insula Prima ?', [
           { label: '⛵ Embarquer vers Insula Prima', primary: true, action: () => { UI.closeDialogue(); goTo('island', ISLAND_PORT_ARRIVAL.x, ISLAND_PORT_ARRIVAL.y, 'horn'); } },
@@ -366,6 +368,22 @@ const Game = (() => {
       { label: 'Fermer', action: () => UI.closeDialogue() }
     ]);
   }
+  function openPriestDialogue() {
+    UI.openDialogue('Abbé Benoît', 'Curé de Sainte-Marie', '✝', 'Loué soit Jésus-Christ ! Entrez, la porte de cette église ne se ferme à personne. Priez un instant, puis confiez votre route au socle, près de l’autel.', [
+      { label: '🙏 Recevoir la bénédiction', primary: true, action: () => { UI.closeDialogue(); AudioEngine.SFX.bell(); UI.openDialogue('Abbé Benoît', 'Bénédiction', '✝', 'Benedicat te omnipotens Deus,\nPater, et Filius, et Spiritus Sanctus. Amen.\n\nAllez en paix.', [{ label: 'Amen', primary: true, action: () => UI.closeDialogue() }]); } },
+      { label: '💾 Aller au socle (sauvegarde)', action: () => { UI.closeDialogue(); openPedestalDialogue(); } },
+      { label: 'Merci, Monsieur l’Abbé', action: () => UI.closeDialogue() }
+    ]);
+  }
+  function openPedestalDialogue() {
+    const medals = Object.values(state.medals).filter(Boolean).length;
+    UI.openDialogue('Socle de sauvegarde', 'Une carte au pied du crucifix', '✝', `Niveau ${state.level}, ${state.gold} Deniers, ${state.wins} victoire(s).\nDeck ${state.deck.length}/30, médailles ${medals}/3.`, [
+      { label: '💾 Sauvegarder maintenant', primary: true, action: () => { UI.closeDialogue(); saveProgress(false); AudioEngine.SFX.bell(); UI.toast('✝ Partie sauvegardée au socle.'); } },
+      { label: '📂 Charger la sauvegarde', action: () => { UI.closeDialogue(); loadSavedGame(); } },
+      { label: '☰ Ouvrir le Menu', action: () => { UI.closeDialogue(); UI.openMainMenu('deck'); } },
+      { label: 'Fermer', action: () => UI.closeDialogue() }
+    ]);
+  }
   function openPortDialogue() {
     if (!state.champion) {
       UI.openDialogue('Capitaine Nauta', 'Maître du Port', '⚓', 'La barrière reste baissée. Les eaux de l’Archipel des Anciens sont périlleuses : seul le Champion d’Insula Prima, porteur du Laissez-Passer Maritime, peut embarquer. Triomphe d’abord des trois Clubs, puis du Grand Maître Aurelius à la Citadelle. Mes navires t’attendront.', [
@@ -401,6 +419,7 @@ const Game = (() => {
 
     if (state.mapId === 'island') drawHarbor(ts);
     if (state.mapId === 'ultima') drawReturnShip(ts);
+    if (state.mapId === 'church') drawChurchDecor(ts);
     for (const b of (map.buildings || [])) drawBuilding(b, ts);
     for (const s of (map.signs || [])) drawSignPost(s, ts);
 
@@ -511,15 +530,76 @@ const Game = (() => {
     } else if (t === 24) { // clôture
       c.fillStyle = (gx + gy) % 2 === 0 ? '#15803d' : '#166534'; c.fillRect(px, py, ts + 1, ts + 1);
       c.fillStyle = '#a16207'; c.fillRect(px + ts * 0.42, py + ts * 0.15, ts * 0.16, ts * 0.75); c.fillRect(px, py + ts * 0.35, ts, ts * 0.1); c.fillRect(px, py + ts * 0.6, ts, ts * 0.1);
+    } else if (t === 29) { // banc d'église
+      floorUnder(px, py, ts); c.fillStyle = '#5b3a1e'; c.fillRect(px, py + ts * 0.22, ts + 1, ts * 0.22);
+      c.fillStyle = '#92561d'; c.fillRect(px, py + ts * 0.46, ts + 1, ts * 0.26); c.fillStyle = '#3b2412'; c.fillRect(px + 2, py + ts * 0.7, 4, ts * 0.2); c.fillRect(px + ts - 6, py + ts * 0.7, 4, ts * 0.2);
+    } else if (t === 30) { // autel nappé
+      floorUnder(px, py, ts); c.fillStyle = '#a8a29e'; c.fillRect(px, py + ts * 0.3, ts + 1, ts * 0.6);
+      c.fillStyle = '#fafaf9'; c.fillRect(px, py + ts * 0.18, ts + 1, ts * 0.3); c.fillStyle = '#fbbf24'; c.fillRect(px, py + ts * 0.46, ts + 1, 3);
+    } else if (t === 31) { // vitrail
+      c.fillStyle = '#57534e'; c.fillRect(px, py, ts + 1, ts + 1);
+      c.save(); c.beginPath(); c.moveTo(px + ts * 0.2, py + ts * 0.9); c.lineTo(px + ts * 0.2, py + ts * 0.4); c.quadraticCurveTo(px + ts * 0.5, py - ts * 0.1, px + ts * 0.8, py + ts * 0.4); c.lineTo(px + ts * 0.8, py + ts * 0.9); c.closePath(); c.clip();
+      ['#2563eb', '#dc2626', '#fbbf24', '#2563eb', '#16a34a', '#dc2626'].forEach((col, i) => { c.fillStyle = col; c.fillRect(px + ts * 0.2 + (i % 2) * ts * 0.3, py + ts * 0.05 + Math.floor(i / 2) * ts * 0.29, ts * 0.3, ts * 0.29); });
+      c.restore(); c.strokeStyle = '#1c1917'; c.lineWidth = 2; c.beginPath(); c.moveTo(px + ts * 0.5, py + ts * 0.15); c.lineTo(px + ts * 0.5, py + ts * 0.9); c.stroke();
     } else if (t === 26) { // tonneau
       floorUnder(px, py, ts); c.fillStyle = '#92400e'; c.beginPath(); c.ellipse(px + ts / 2, py + ts * 0.55, ts * 0.32, ts * 0.38, 0, 0, 6.3); c.fill(); c.strokeStyle = '#451a03'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(px + ts * 0.2, py + ts * 0.4); c.lineTo(px + ts * 0.8, py + ts * 0.4); c.moveTo(px + ts * 0.2, py + ts * 0.7); c.lineTo(px + ts * 0.8, py + ts * 0.7); c.stroke();
     }
   }
-  function floorUnder(px, py, ts) { const f = { lab: '#334155', clinic: '#e7e5e4', home: '#92561d', shop: '#92561d', club: '#4a2020', citadel: '#d6d3d1' }; const m = MAPS[state.mapId]; ctx.fillStyle = f[m.theme] || '#3f3f46'; ctx.fillRect(px, py, ts + 1, ts + 1); }
+  function floorUnder(px, py, ts) { const f = { lab: '#334155', clinic: '#e7e5e4', home: '#92561d', shop: '#92561d', club: '#4a2020', citadel: '#d6d3d1', church: '#d6d3d1' }; const m = MAPS[state.mapId]; ctx.fillStyle = f[m.theme] || '#3f3f46'; ctx.fillRect(px, py, ts + 1, ts + 1); }
   function flameShape(x, y, s) {
     const c = ctx, f = 1 + Math.sin(worldTime * 12 + x) * 0.1;
     c.fillStyle = '#f97316'; c.beginPath(); c.moveTo(x, y + s * 0.15); c.quadraticCurveTo(x - s * 0.22, y - s * 0.05, x - s * 0.06, y - s * 0.32 * f); c.quadraticCurveTo(x + s * 0.02, y - s * 0.1, x + s * 0.2, y - s * 0.06); c.quadraticCurveTo(x + s * 0.2, y + s * 0.1, x, y + s * 0.15); c.fill();
     c.fillStyle = '#fde047'; c.beginPath(); c.ellipse(x, y, s * 0.07, s * 0.12, 0, 0, 6.3); c.fill();
+  }
+  /* Latin cross with corpus and titulus; (x, y) is the top of the upright. */
+  function drawCrucifix(x, y, h) {
+    const c = ctx;
+    c.fillStyle = '#451a03'; c.fillRect(x - h * 0.05, y, h * 0.1, h); c.fillRect(x - h * 0.3, y + h * 0.2, h * 0.6, h * 0.09);
+    c.fillStyle = '#fef3c7'; c.fillRect(x - h * 0.08, y + h * 0.04, h * 0.16, h * 0.08);
+    c.strokeStyle = '#fed7aa'; c.lineWidth = Math.max(1.5, h * 0.04); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x - h * 0.25, y + h * 0.25); c.lineTo(x, y + h * 0.36); c.lineTo(x + h * 0.25, y + h * 0.25); c.moveTo(x, y + h * 0.34); c.lineTo(x, y + h * 0.62); c.lineTo(x - h * 0.03, y + h * 0.76); c.stroke(); c.lineCap = 'butt';
+    c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(x + h * 0.01, y + h * 0.29, h * 0.055, 0, 6.3); c.fill();
+    c.fillStyle = '#f8fafc'; c.fillRect(x - h * 0.06, y + h * 0.5, h * 0.12, h * 0.09);
+  }
+  function drawChurchDecor(ts) {
+    const c = ctx, cx = 7 * ts;
+    const halo = c.createRadialGradient(cx, ts * 1.1, 4, cx, ts * 1.1, ts * 2.6);
+    halo.addColorStop(0, 'rgba(253,224,71,.4)'); halo.addColorStop(1, 'rgba(253,224,71,0)');
+    c.fillStyle = halo; c.beginPath(); c.arc(cx, ts * 1.1, ts * 2.6, 0, 6.3); c.fill();
+    drawCrucifix(cx, ts * 0.12, ts * 2.05);
+    for (const x of [5.3, 5.8, 8.2, 8.7]) {
+      c.fillStyle = '#fbbf24'; c.fillRect(x * ts - 2, ts * 2.02, 4, ts * 0.2);
+      c.fillStyle = '#fafaf9'; c.fillRect(x * ts - 2.5, ts * 1.72, 5, ts * 0.32);
+      flameShape(x * ts, ts * 1.68, ts * 0.5);
+    }
+  }
+  function drawPriest(e, ts, cx, cy, bob) {
+    const c = ctx;
+    c.fillStyle = '#0c0a09'; c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(cx - ts * 0.15, cy - ts * 0.47 - bob); c.lineTo(cx + ts * 0.15, cy - ts * 0.47 - bob); c.lineTo(cx + ts * 0.23, cy + ts * 0.14); c.lineTo(cx - ts * 0.23, cy + ts * 0.14); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#44403c'; c.fillRect(cx - ts * 0.18, cy - ts * 0.22 - bob, ts * 0.36, ts * 0.06);
+    c.fillStyle = '#a8a29e'; for (let i = 0; i < 5; i++) c.fillRect(cx - 1, cy - ts * 0.38 + i * ts * 0.1, 2, 2);
+    c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(cx, cy - ts * 0.58 - bob, ts * 0.14, 0, 6.3); c.fill();
+    c.fillStyle = '#ffffff'; c.fillRect(cx - ts * 0.07, cy - ts * 0.47 - bob, ts * 0.14, ts * 0.045);
+    c.fillStyle = e.hair; c.beginPath(); c.arc(cx, cy - ts * 0.61 - bob, ts * 0.145, Math.PI, 0); c.fill();
+    c.fillStyle = '#0c0a09'; c.fillRect(cx - ts * 0.13, cy - ts * 0.8 - bob, ts * 0.26, ts * 0.11); c.strokeRect(cx - ts * 0.13, cy - ts * 0.8 - bob, ts * 0.26, ts * 0.11);
+    c.beginPath(); c.arc(cx, cy - ts * 0.82 - bob, ts * 0.035, 0, 6.3); c.fill();
+    c.fillStyle = '#1c1917'; c.fillRect(cx - 4, cy - ts * 0.58 - bob, 2, 3); c.fillRect(cx + 2, cy - ts * 0.58 - bob, 2, 3);
+  }
+  function drawPedestal(ts, cx, cy) {
+    const c = ctx, glow = c.createRadialGradient(cx, cy - ts * 0.5, 2, cx, cy - ts * 0.5, ts * (1 + Math.sin(worldTime * 2) * 0.08));
+    glow.addColorStop(0, 'rgba(253,224,71,.5)'); glow.addColorStop(1, 'rgba(253,224,71,0)');
+    c.fillStyle = glow; c.beginPath(); c.arc(cx, cy - ts * 0.5, ts * 1.1, 0, 6.3); c.fill();
+    c.fillStyle = '#a8a29e'; c.fillRect(cx - ts * 0.36, cy + ts * 0.02, ts * 0.72, ts * 0.14);
+    c.fillStyle = '#d6d3d1'; c.fillRect(cx - ts * 0.24, cy - ts * 0.34, ts * 0.48, ts * 0.38);
+    c.fillStyle = '#f5f5f4'; c.fillRect(cx - ts * 0.36, cy - ts * 0.44, ts * 0.72, ts * 0.12);
+    c.strokeStyle = '#78716c'; c.lineWidth = 1; c.strokeRect(cx - ts * 0.36, cy - ts * 0.44, ts * 0.72, ts * 0.12);
+    drawCrucifix(cx + ts * 0.1, cy - ts * 1.18, ts * 0.74);
+    c.save(); c.translate(cx - ts * 0.19, cy - ts * 0.64); c.rotate(-0.14);
+    c.fillStyle = '#fbbf24'; c.fillRect(-ts * 0.13, -ts * 0.19, ts * 0.26, ts * 0.38);
+    c.fillStyle = '#312e81'; c.fillRect(-ts * 0.105, -ts * 0.165, ts * 0.21, ts * 0.33);
+    c.fillStyle = '#fde68a'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? ts * 0.034 : ts * 0.08; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill();
+    c.restore();
   }
   function drawTree(px, py, ts, gx) {
     const c = ctx, sway = Math.sin(worldTime * 2 + gx) * 1.5;
@@ -557,6 +637,15 @@ const Game = (() => {
       c.strokeStyle = '#cbd5e1'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx + bw * 0.72, by - ts * 0.15); c.lineTo(bx + bw * 0.72 + ts * 0.5, by - ts * 0.65); c.stroke(); c.lineCap = 'butt';
     }
 
+    if (b.style === 'church') { // clocher, cloche et croix
+      const tx = bx + bw / 2;
+      c.fillStyle = b.wall; c.fillRect(tx - ts * 0.5, by - ts * 0.7, ts, ts * 1.2); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1.5; c.strokeRect(tx - ts * 0.5, by - ts * 0.7, ts, ts * 1.2);
+      c.fillStyle = '#1c1917'; c.beginPath(); c.moveTo(tx - ts * 0.22, by - ts * 0.08); c.lineTo(tx - ts * 0.22, by - ts * 0.4); c.quadraticCurveTo(tx, by - ts * 0.72, tx + ts * 0.22, by - ts * 0.4); c.lineTo(tx + ts * 0.22, by - ts * 0.08); c.closePath(); c.fill();
+      const swing = Math.sin(worldTime * 2.2) * 3; c.fillStyle = '#d97706'; c.beginPath(); c.moveTo(tx - ts * 0.13 + swing, by - ts * 0.16); c.quadraticCurveTo(tx + swing * 0.4, by - ts * 0.62, tx + ts * 0.13 + swing, by - ts * 0.16); c.closePath(); c.fill();
+      c.fillStyle = b.roof; c.beginPath(); c.moveTo(tx - ts * 0.6, by - ts * 0.7); c.lineTo(tx, by - ts * 1.3); c.lineTo(tx + ts * 0.6, by - ts * 0.7); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#fbbf24'; c.fillRect(tx - 2, by - ts * 1.8, 4, ts * 0.52); c.fillRect(tx - ts * 0.15, by - ts * 1.66, ts * 0.3, 4);
+    }
+
     // toit
     const roofBot = by + ts * 1.3;
     c.fillStyle = b.roof; c.beginPath();
@@ -577,6 +666,11 @@ const Game = (() => {
       const wx = bx + i * ts + ts * 0.27;
       if (Math.abs(i * ts + ts / 2 - dx - ts / 2) < ts * 0.9) continue;
       if (b.style === 'closed') { c.fillStyle = '#57534e'; c.fillRect(wx, winY, ts * 0.46, ts * 0.52); c.strokeStyle = '#292524'; c.lineWidth = 1; for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(wx, winY + k * ts * 0.13); c.lineTo(wx + ts * 0.46, winY + k * ts * 0.13); c.stroke(); } continue; }
+      if (b.style === 'church') { // vitraux en ogive
+        c.fillStyle = '#1d4ed8'; c.beginPath(); c.moveTo(wx + ts * 0.06, winY + ts * 0.7); c.lineTo(wx + ts * 0.06, winY + ts * 0.2); c.quadraticCurveTo(wx + ts * 0.23, winY - ts * 0.18, wx + ts * 0.4, winY + ts * 0.2); c.lineTo(wx + ts * 0.4, winY + ts * 0.7); c.closePath(); c.fill(); c.strokeStyle = '#78716c'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#dc2626'; c.fillRect(wx + ts * 0.09, winY + ts * 0.26, ts * 0.13, ts * 0.18); c.fillStyle = '#fbbf24'; c.fillRect(wx + ts * 0.24, winY + ts * 0.46, ts * 0.13, ts * 0.18);
+        continue;
+      }
       const glow = b.style === 'lab' ? '#67e8f9' : b.style === 'home' ? '#fde68a' : b.style === 'ignis' ? '#fb923c' : '#7dd3fc';
       c.fillStyle = glow; c.fillRect(wx, winY, ts * 0.46, ts * 0.52); c.strokeStyle = '#1c1917'; c.lineWidth = 1.5; c.strokeRect(wx, winY, ts * 0.46, ts * 0.52);
       c.beginPath(); c.moveTo(wx + ts * 0.23, winY); c.lineTo(wx + ts * 0.23, winY + ts * 0.52); c.moveTo(wx, winY + ts * 0.26); c.lineTo(wx + ts * 0.46, winY + ts * 0.26); c.stroke();
@@ -636,6 +730,10 @@ const Game = (() => {
         for (const px2 of [bx + 2, bx + bw - ts * 0.3]) { c.fillStyle = '#f5f5f4'; c.fillRect(px2, roofBot, ts * 0.28, bh - ts * 1.3); c.strokeStyle = '#a8a29e'; c.lineWidth = 1; c.strokeRect(px2, roofBot, ts * 0.28, bh - ts * 1.3); }
         c.strokeStyle = '#78350f'; c.lineWidth = 3; c.beginPath(); c.moveTo(roofC - ts * 0.35, by + ts * 0.9); c.lineTo(roofC + ts * 0.35, by + ts * 0.2); c.moveTo(roofC + ts * 0.35, by + ts * 0.9); c.lineTo(roofC - ts * 0.35, by + ts * 0.2); c.stroke();
         break;
+      case 'church': // fronton de pierre, croix de façade
+        c.fillStyle = b.wall; c.beginPath(); c.moveTo(roofC - ts * 1.15, roofBot + 1); c.lineTo(roofC, by + ts * 0.02); c.lineTo(roofC + ts * 1.15, roofBot + 1); c.closePath(); c.fill();
+        c.strokeStyle = '#78716c'; c.lineWidth = 2; c.beginPath(); c.moveTo(roofC - ts * 1.15, roofBot); c.lineTo(roofC, by + ts * 0.02); c.lineTo(roofC + ts * 1.15, roofBot); c.stroke();
+        break;
       case 'harbor':
         c.strokeStyle = '#0f766e'; c.lineWidth = 3; c.beginPath(); c.arc(bx + bw - ts * 0.35, roofBot + ts * 0.5, ts * 0.2, 0, 6.3); c.stroke(); c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(bx + bw - ts * 0.35, roofBot + ts * 0.5, ts * 0.12, 0, 6.3); c.fill();
         break;
@@ -647,6 +745,14 @@ const Game = (() => {
     c.fillStyle = '#3b2412'; c.beginPath(); c.roundRect(pcx - tw / 2, pcy - ts * 0.15, tw, ts * 0.3, 4); c.fill();
     c.strokeStyle = '#fbbf24'; c.lineWidth = 1.3; c.stroke();
     c.fillStyle = '#fde68a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.plaque, pcx, pcy + 1);
+
+    if (b.style === 'church') { // rosace à la place du médaillon
+      const ry = by + ts * 0.82;
+      for (let i = 0; i < 8; i++) { c.fillStyle = ['#1d4ed8', '#dc2626', '#fbbf24', '#16a34a'][i % 4]; c.beginPath(); c.moveTo(roofC, ry); c.arc(roofC, ry, ts * 0.34, i * Math.PI / 4, (i + 1) * Math.PI / 4); c.closePath(); c.fill(); }
+      c.strokeStyle = '#57534e'; c.lineWidth = 3; c.beginPath(); c.arc(roofC, ry, ts * 0.34, 0, 6.3); c.stroke();
+      c.fillStyle = '#fde68a'; c.beginPath(); c.arc(roofC, ry, ts * 0.09, 0, 6.3); c.fill();
+      return;
+    }
 
     // médaillon
     const my = by + ts * 0.62;
@@ -694,7 +800,9 @@ const Game = (() => {
     const c = ctx, cx = e.x * ts, cy = e.y * ts;
     const bob = e.walkFrame ? Math.abs(Math.sin(e.walkFrame)) * 3.5 : Math.sin(worldTime * 3 + e.x) * 1.2;
     c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(cx, cy + ts * 0.14, ts * 0.26, ts * 0.11, 0, 0, 6.3); c.fill();
-    if (e.isMachine) {
+    if (e.isPriest) drawPriest(e, ts, cx, cy, bob);
+    else if (e.isPedestal) drawPedestal(ts * 1.45, cx, cy);
+    else if (e.isMachine) {
       c.fillStyle = '#1e293b'; c.strokeStyle = '#38bdf8'; c.lineWidth = 2; c.fillRect(cx - ts * 0.24, cy - ts * 0.65, ts * 0.48, ts * 0.72); c.strokeRect(cx - ts * 0.24, cy - ts * 0.65, ts * 0.48, ts * 0.72);
       c.fillStyle = Math.sin(worldTime * 4) > 0 ? '#38bdf8' : '#0ea5e9'; c.fillRect(cx - ts * 0.16, cy - ts * 0.55, ts * 0.32, ts * 0.24);
     } else {
@@ -709,8 +817,8 @@ const Game = (() => {
     }
     if (!e.isPlayer) {
       c.font = 'bold 10px Inter, sans-serif'; const tw = c.measureText(e.name).width;
-      c.fillStyle = 'rgba(12,10,9,.8)'; c.beginPath(); c.roundRect(cx - tw / 2 - 5, cy - ts * 0.98, tw + 10, 15, 4); c.fill();
-      c.fillStyle = '#fde68a'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(e.name, cx, cy - ts * 0.98 + 11);
+      c.fillStyle = 'rgba(12,10,9,.8)'; c.beginPath(); c.roundRect(cx - tw / 2 - 5, cy - ts * (e.isPedestal ? 2 : 0.98), tw + 10, 15, 4); c.fill();
+      c.fillStyle = '#fde68a'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(e.name, cx, cy - ts * (e.isPedestal ? 2 : 0.98) + 11);
     }
   }
   function drawMark(e, ts) {

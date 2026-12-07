@@ -14,6 +14,7 @@ Jeu d'exploration et de duels de cartes en HD-2D, jouable directement dans le na
 - **Négoce** : boosters scellés, vitrine de cartes à l'unité renouvelée après chaque duel, rachat des doublons. Les Deniers viennent des duels et, en petite quantité, des pas.
 - **Pancartes** devant chaque bâtiment, qui disent qui l'habite et quels duellistes y attendent.
 - **Musique générative** : douze thèmes (titre, île, laboratoire, clinique, maison, négoce, clubs, citadelle, port, duel, boss, archipel) de deux à trois minutes, sans aucun fichier audio.
+- Église Sainte-Marie, ouverte dès le début : curé en soutane, bénédiction et socle de sauvegarde au crucifix.
 - Sauvegarde dans le navigateur.
 
 ## Commandes
@@ -87,7 +88,7 @@ Site statique, aucun réglage : importer le dépôt dans Vercel (« Import Git R
 
 - Un troisième monde derrière l'Archipel, annoncé par le Capitaine Nauta.
 - Échanges de cartes et duels à deux.
-- Quêtes secondaires et maisons aujourd'hui closes (Domus Liviae, Domus Corvi).
+- Quêtes secondaires et maison aujourd'hui close (Domus Corvi).
 
 ## Licence
 
