@@ -1,0 +1,15 @@
+{
+  "name": "Insula Chartarum : Bestiarium TCG",
+  "short_name": "Insula Chartarum",
+  "description": "Exploration HD-2D et duels de cartes : deux mondes, 67 créatures et stratagèmes, boosters, négoce et évolutions.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0c0a09",
+  "theme_color": "#0c0a09",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
