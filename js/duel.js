@@ -85,6 +85,7 @@ const Duel = (() => {
   const flourishing = () => !!(d && d.summon);
   function showSummon(name, byOpponent) {
     const box = $('summon-fx');
+    if (!byOpponent) d.summons++;
     $('summon-name').textContent = byOpponent ? `${name} répond à l’appel adverse` : `${name} répond à votre appel`;
     if (d.summon) d.timers.splice(d.timers.indexOf(d.summon), 1);
     box.classList.add('hidden');
@@ -128,7 +129,9 @@ const Duel = (() => {
       timers: [],
       summon: null,
       afterSummon: null,
-      parkedFocus: null
+      parkedFocus: null,
+      level: null,   // easiest level the opponent played at (records)
+      summons: 0     // Stage II summons by the player (records)
     };
 
     document.getElementById('duel-screen').classList.remove('hidden');
@@ -642,6 +645,7 @@ const Duel = (() => {
   function runOpponentTurn() {
     if (!d) return;
     const lvl = level();
+    d.level = Records.easiest(d.level, lvl);
     drawCards(d.opp, 1);
     if (lvl === 'difficile') aiSupportTrainers();
     aiBench();
@@ -703,8 +707,14 @@ const Duel = (() => {
     $('duel-screen').classList.add('hidden');
   }
 
-  function finishDuel(playerWon) {
+  function finishDuel(playerWon, forfeited) {
     const npc = d.npc;
+    const news = Records.duelEnded({
+      result: playerWon ? 'win' : forfeited ? 'forfeit' : 'loss',
+      level: d.level || level(),
+      turns: d.turn,
+      summons: d.summons
+    });
     closeBoard();
     const st = Game.getState();
     AudioEngine.setBGM(Game.bgmNow());
@@ -747,6 +757,8 @@ const Duel = (() => {
       Game.updateHUD();
       Game.saveProgress(false);
 
+      if (news.length) extraMsg += `\n\n${news.join('\n')}`;
+
       UI.openDialogue(npc.name, 'Victoire en Duel', '🏆', extraMsg, [
         { label: 'Continuer l’aventure', primary: true, action: () => UI.closeDialogue() }
       ], wonCardId);
@@ -768,7 +780,7 @@ const Duel = (() => {
     const yes = await Salle.confirm('Abandonner le duel ?\nIl comptera comme une défaite (+5 XP). Vous gardez vos cartes et vos Deniers.',
       { ok: 'Abandonner', cancel: 'Continuer le duel' });
     if (d !== duel) return;
-    if (yes) finishDuel(false);
+    if (yes) finishDuel(false, true);
     else if (button && $('duel-screen').contains(button)) button.focus({ preventScroll: true });
   }
 

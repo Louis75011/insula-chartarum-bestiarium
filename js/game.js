@@ -134,6 +134,7 @@ const Game = (() => {
   }
   function saveProgress(notify = false) {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* stockage plein ou refusé */ }
+    Records.track(state);
     if (notify) { AudioEngine.SFX.click(); UI.toast('💾 Partie sauvegardée.'); }
     document.getElementById('btn-continue').classList.remove('hidden');
   }
@@ -905,7 +906,7 @@ const Game = (() => {
   }
 
   return {
-    initCanvas, startNewGame, loadSavedGame, reloadSave, saveIfPlaying, bgmNow, saveProgress, interact, updateHUD, addXp, addGold, setOutfit, grantCards, rewardFor, backToTitle,
+    SAVE_KEY, initCanvas, startNewGame, loadSavedGame, reloadSave, saveIfPlaying, bgmNow, saveProgress, interact, updateHUD, addXp, addGold, setOutfit, grantCards, rewardFor, backToTitle,
     deckProblem, getState: () => state, reachabilityReport, walkableIn, grids, xpNeeded, enterWorld
   };
 })();

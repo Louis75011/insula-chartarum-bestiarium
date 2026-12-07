@@ -1,7 +1,7 @@
 /* ============================================================================
    INSULA CHARTARUM - Extras : version, plein écran, service worker, démarrage
 ============================================================================ */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 
 (function () {
   const $ = id => document.getElementById(id);
@@ -60,7 +60,8 @@ const APP_VERSION = '1.2.0';
       ['Pause et réglages', 'Échap', 'Start'],
       ['Plein écran', 'F', '-']
     ],
-    onPause: () => { Input.clear(); document.body.classList.add('game-paused'); },
+    // Saving on pause keeps the exported save code up to date.
+    onPause: () => { Input.clear(); Game.saveIfPlaying(); document.body.classList.add('game-paused'); },
     onResume: () => { Input.clear(); document.body.classList.remove('game-paused'); },
     onTitle: () => Game.backToTitle(),
     canTitle: () => document.getElementById('title-screen').classList.contains('hidden'),
@@ -68,8 +69,11 @@ const APP_VERSION = '1.2.0';
     leaveWarning: 'Votre progression (cartes, Deniers, position) est enregistrée. Un duel en cours n’est pas sauvegardé : il faudra le recommencer.',
     canOpenByKey: () => !UI.isModalOpen(),
     canOpenByPad: () => !UI.isModalOpen(),
-    button: false
+    button: false,
+    saveKeys: [Game.SAVE_KEY, 'insula_chartarum_mute'],
+    records: () => Records.rows()
   });
+  Records.trackSave();
 
   // "Invocation !" flourish: a click, Enter or Space skips it (the pad is handled in pad.js).
   $('summon-fx').addEventListener('click', () => Duel.skipFlourish());

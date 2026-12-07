@@ -16,7 +16,8 @@ Jeu d'exploration et de duels de cartes en HD-2D, jouable directement dans le na
 - **Musique générative** : treize thèmes (titre, île, laboratoire, clinique, maison, négoce, clubs, citadelle, église, port, duel, boss, archipel) de deux à trois minutes, sans aucun fichier audio.
 - **Invocation !** : un bref cercle d'invocation salue l'entrée en jeu d'une créature de Stade II (un clic, Entrée ou A le passe).
 - Église Sainte-Marie, ouverte dès le début : curé en soutane, bénédiction et socle de sauvegarde au crucifix.
-- Sauvegarde dans le navigateur.
+- Sauvegarde dans le navigateur, transportable d'un appareil à l'autre par un code.
+- **Records** à comparer entre amis, dans le menu de pause.
 
 ## Commandes
 
@@ -36,6 +37,21 @@ Jeu d'exploration et de duels de cartes en HD-2D, jouable directement dans le na
 Le menu de pause, commun aux jeux de la salle, fige le monde et le duel (adversaire compris). On y règle la musique, les bruitages et la difficulté, on revoit les commandes, on revient au titre ou à la salle de jeux. La progression est enregistrée en quittant ; un duel en cours ne l'est pas.
 
 La difficulté ne change que le jeu de l'adversaire en duel : en **Facile** il frappe souvent avec sa technique la plus faible et oublie ses dresseurs ; en **Normal** il choisit la plus forte et joue au plus un piège ou un soin par tour ; en **Difficile** il cherche le K.O., emploie tous ses dresseurs utiles et prépare son banc.
+
+## Records
+
+Dans le menu de pause (ou « Réglages » à l'écran titre), puis « Records » :
+
+- duels gagnés et perdus ;
+- meilleure série de victoires et victoire la plus rapide (en tours), séparées en facile, normal et difficile ;
+- cartes du Bestiaire (sur 67), médailles des clubs et duellistes battus (le meilleur total jamais atteint, conservé après une nouvelle partie) ;
+- invocations réussies.
+
+Un duel quitté (retour au titre, salle de jeux, page fermée) ne compte pas. « Abandonner » compte comme une défaite, comme le jeu l'annonce, et ses invocations ne sont pas comptées. Si la difficulté change pendant un duel, il compte pour le niveau le plus facile auquel l'adversaire a joué. L'écran de victoire signale un record battu. Les duels sont comptés à partir de la version 1.3.0.
+
+## Passer d'un appareil à l'autre
+
+Menu de pause, « Sauvegarde » : copier le code (ou le télécharger en fichier), puis le coller (ou l'importer) sur l'autre appareil. Le code emporte la partie, les réglages, les sons coupés et les records ; il remplace ceux de l'appareil qui le reçoit.
 
 ## Installer comme une application
 
@@ -71,6 +87,7 @@ js/game.js              exploration, déplacement, rendu de l'île, progression
 js/duel.js              moteur de duel
 js/shop.js              négoce
 js/ui.js                fenêtres, menu, profil et quêtes
+js/records.js           records affichés dans le menu de pause
 js/deckeditor.js        éditeur de deck et bestiaire
 js/pad.js               manette et navigation au clavier dans les fenêtres
 js/extras.js            plein écran, version, service worker, démarrage
