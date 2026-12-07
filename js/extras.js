@@ -63,6 +63,7 @@ const APP_VERSION = '1.2.0';
     onPause: () => { Input.clear(); document.body.classList.add('game-paused'); },
     onResume: () => { Input.clear(); document.body.classList.remove('game-paused'); },
     onTitle: () => Game.backToTitle(),
+    canTitle: () => document.getElementById('title-screen').classList.contains('hidden'),
     onLeave: () => Game.saveIfPlaying(),
     leaveWarning: 'Votre progression (cartes, Deniers, position) est enregistrée. Un duel en cours n’est pas sauvegardé : il faudra le recommencer.',
     canOpenByKey: () => !UI.isModalOpen(),
