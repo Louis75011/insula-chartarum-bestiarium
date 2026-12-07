@@ -7,6 +7,12 @@
 const AudioEngine = (() => {
   let ctx = null, master = null, musicBus = null, sfxBus = null, delay = null;
   let musicMuted = false, sfxMuted = false;
+  let levels = null; // slider values of the pause menu (0..1); 0.8 is the original loudness
+  const MUTE_KEY = 'insula_chartarum_mute';
+  try {
+    const saved = JSON.parse(localStorage.getItem(MUTE_KEY) || '{}');
+    musicMuted = !!saved.music; sfxMuted = !!saved.sfx;
+  } catch (e) { /* storage refused: start unmuted */ }
   let wanted = null, current = null, timer = null;
   let noiseBuf = null;
 
@@ -32,8 +38,9 @@ const AudioEngine = (() => {
       if (!AC) return;
       ctx = new AC();
       master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
-      musicBus = ctx.createGain(); musicBus.gain.value = musicMuted ? 0 : 0.55; musicBus.connect(master);
-      sfxBus = ctx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
+      musicBus = ctx.createGain(); musicBus.connect(master);
+      sfxBus = ctx.createGain(); sfxBus.connect(master);
+      applyGains();
       // écho léger pour donner de l'espace à la musique
       delay = ctx.createDelay(1); delay.delayTime.value = 0.27;
       const fb = ctx.createGain(); fb.gain.value = 0.27;
@@ -266,10 +273,11 @@ const AudioEngine = (() => {
     coin: () => { sfx(987.7, 0.08, 'sine', 0.08); sfx(1318.5, 0.16, 'triangle', 0.08, 0.06); },
     draw: () => { sfx(392, 0.08, 'sine', 0.08); sfx(587.3, 0.11, 'triangle', 0.07, 0.05); },
     energy: () => { sfx(440, 0.12, 'sine', 0.09); sfx(659.2, 0.18, 'triangle', 0.09, 0.08); },
-    attack: () => { sfx(185, 0.18, 'sawtooth', 0.11); sfx(110, 0.24, 'square', 0.09, 0.06); if (ctx && ctx.state === 'running') noise(sfxBus, ctx.currentTime, 0.12, 0.08, 800); },
+    attack: () => { sfx(185, 0.18, 'sawtooth', 0.11); sfx(110, 0.24, 'square', 0.09, 0.06); if (!sfxMuted && ctx && ctx.state === 'running') noise(sfxBus, ctx.currentTime, 0.12, 0.08, 800); },
     superEffective: () => { sfx(330, 0.11, 'sawtooth', 0.11); sfx(494, 0.13, 'sawtooth', 0.11, 0.06); sfx(740, 0.26, 'square', 0.1, 0.13); },
     trap: () => { sfx(261.6, 0.14, 'square', 0.1); sfx(196, 0.2, 'sawtooth', 0.1, 0.09); sfx(392, 0.24, 'triangle', 0.1, 0.18); },
     evolve: () => seq([330, 440, 554.3, 659.2, 880], 0.15, 'triangle', 0.09, 0.075),
+    summon: () => { seq([587.3, 740, 880, 1174.7], 0.16, 'square', 0.05, 0.07); sfx(146.8, 0.8, 'triangle', 0.09, 0.28); },
     booster: () => seq([523.2, 659.2, 784, 1046.5], 0.2, 'triangle', 0.1, 0.085),
     levelUp: () => seq([392, 493.9, 587.3, 784, 987.7], 0.22, 'triangle', 0.1, 0.09),
     medal: () => seq([523.2, 659.2, 784, 659.2, 784, 1046.5], 0.22, 'square', 0.08, 0.11),
@@ -283,22 +291,48 @@ const AudioEngine = (() => {
     error: () => { sfx(180, 0.12, 'square', 0.07); sfx(150, 0.16, 'square', 0.07, 0.09); }
   };
 
+  function applyGains() {
+    if (musicBus) musicBus.gain.value = musicMuted ? 0 : 0.55 * (levels ? levels.music / 0.8 : 1);
+    if (sfxBus) sfxBus.gain.value = sfxMuted ? 0 : (levels ? levels.sfx / 0.8 : 1);
+  }
+  function syncMuteButtons() {
+    const paint = (kind, muted, on, off, label) => document.querySelectorAll(`[data-mute="${kind}"]`).forEach(b => {
+      const icon = muted ? off : on;
+      b.textContent = b.hasAttribute('data-long') ? `${icon} ${label}` : icon;
+      b.setAttribute('aria-pressed', String(muted));
+    });
+    paint('music', musicMuted, '🎵', '🚫', 'Musique');
+    paint('sfx', sfxMuted, '🔊', '🔇', 'Bruitages');
+  }
+  function muteChanged() {
+    applyGains();
+    syncMuteButtons();
+    try { localStorage.setItem(MUTE_KEY, JSON.stringify({ music: musicMuted, sfx: sfxMuted })); } catch (e) { /* storage refused */ }
+  }
+  /* Sliders of the pause menu. Moving the slider of a muted channel unmutes it. */
+  function setVolume(next) {
+    const first = !levels;
+    const sfxMoved = !first && next.sfx !== levels.sfx;
+    if (!first && next.music !== levels.music) musicMuted = false;
+    if (sfxMoved) sfxMuted = false;
+    levels = { music: next.music, sfx: next.sfx };
+    muteChanged();
+    if (sfxMoved) SFX.click();
+  }
   function toggleMusic() {
     musicMuted = !musicMuted;
-    if (musicBus) musicBus.gain.value = musicMuted ? 0 : 0.55;
-    document.querySelectorAll('[data-music-btn]').forEach(b => { b.textContent = musicMuted ? '🔇 Musique' : '🎵 Musique'; });
-    const btn = document.getElementById('btn-music'); if (btn) btn.textContent = musicMuted ? '🚫' : '🎵';
+    muteChanged();
     if (!musicMuted) init();
   }
   function toggleSfx() {
     sfxMuted = !sfxMuted;
-    document.querySelectorAll('[data-sfx-btn]').forEach(b => { b.textContent = sfxMuted ? '🔇 Bruitages' : '🔊 Bruitages'; });
-    const btn = document.getElementById('btn-sfx'); if (btn) btn.textContent = sfxMuted ? '🔇' : '🔊';
+    muteChanged();
     if (!sfxMuted) { init(); SFX.click(); }
   }
+  syncMuteButtons();
   function themeInfo() {
     return Object.keys(THEMES).map(k => { const t = THEMES[k]; return { name: k, seconds: Math.round(t.form.length * 8 * 8 * 60 / t.bpm / 2) }; });
   }
 
-  return { init, SFX, setBGM, toggleMusic, toggleSfx, themeInfo, isMusicMuted: () => musicMuted };
+  return { init, SFX, setBGM, setVolume, toggleMusic, toggleSfx, themeInfo, isMusicMuted: () => musicMuted };
 })();

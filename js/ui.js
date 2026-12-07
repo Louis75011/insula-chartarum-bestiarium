@@ -23,6 +23,7 @@ const UI = (() => {
   /* ---------- Pancartes ---------- */
   function openSign(s) {
     $('sign-icon').textContent = s.icon || '🪧';
+    $('sign-icon').style.color = s.icon === '✚' ? '#22c55e' : '';
     $('sign-title').textContent = s.title;
     $('sign-desc').textContent = (s.kind ? s.kind + '. ' : '') + (s.desc || '');
     $('sign-duelists').innerHTML = esc(s.duelists || '').replace(/\n/g, '<br>');
@@ -33,6 +34,7 @@ const UI = (() => {
   /* ---------- Dialogues ---------- */
   function openDialogue(name, role, avatar, text, options, wonCardId) {
     $('dlg-avatar').textContent = avatar || '🧭';
+    $('dlg-avatar').style.color = avatar === '✚' ? '#22c55e' : '';
     $('dlg-name').textContent = name;
     $('dlg-role').textContent = role || '';
     const t = $('dlg-text'); t.textContent = text; t.style.whiteSpace = 'pre-line';

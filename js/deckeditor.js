@@ -133,12 +133,24 @@ const DeckEditor = (() => {
     const deck = [];
     const take = (id, n) => { for (let i = 0; i < n; i++) if (deck.length < 30 && inD(id) < MAX_COPIES && inD(id) < owned(id)) deck.push(id); };
     const inD = id => deck.filter(x => x === id).length;
-    const lineOf = c => crs.filter(x => mains.includes(x.element));
-    // 1. créatures de Base des deux éléments, puis leurs évolutions
-    const bases = lineOf().filter(c => c.stage === 0).sort((a, b) => (b.stars || 1) - (a.stars || 1));
-    bases.forEach(c => { if (deck.filter(id => CARD_MAP[id].kind === 'Creature').length < 14) take(c.id, Math.min(2, owned(c.id))); });
-    const evo = lineOf().filter(c => c.stage > 0 && deck.some(id => CARD_MAP[id].name === c.evolvesFrom || (CARD_MAP[id].evolvesFrom && CARD_MAP[id].name === c.evolvesFrom)));
-    evo.forEach(c => take(c.id, 1));
+    const mine = crs.filter(c => mains.includes(c.element));
+    const byStars = (a, b) => (b.stars || 1) - (a.stars || 1);
+    const byName = name => mine.find(c => c.name === name);
+    const creatureCount = () => deck.filter(id => CARD_MAP[id].kind === 'Creature').length;
+    // 1. up to two complete Stage II lines (Base, Stage I, Stage II)
+    let lines = 0;
+    mine.filter(c => c.stage === 2).sort(byStars).forEach(top => {
+      const mid = byName(top.evolvesFrom);
+      const base = mid && byName(mid.evolvesFrom);
+      if (!base || lines >= 2) return;
+      take(base.id, 3); take(mid.id, 2); take(top.id, 1);
+      lines++;
+    });
+    // then the other Base creatures of both elements, then their Stage I evolutions
+    mine.filter(c => c.stage === 0).sort(byStars).forEach(c => { if (creatureCount() < 14 && !inD(c.id)) take(c.id, Math.min(2, owned(c.id))); });
+    mine.filter(c => c.stage === 1).forEach(c => {
+      if (creatureCount() < 18 && !inD(c.id) && deck.some(id => CARD_MAP[id].name === c.evolvesFrom)) take(c.id, 1);
+    });
     // 2. dresseurs utiles
     ['tr_potion', 'tr_mason', 'tr_via', 'tr_switch', 'trap_speculum', 'trap_fossa', 'tr_amulet', 'trap_rete', 'trap_vortex'].forEach(id => { if (owned(id) > 0 && deck.length < 20) take(id, 1); });
     // 3. énergies selon les éléments principaux

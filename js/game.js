@@ -5,7 +5,8 @@ const Input = {
   keys: {},
   targetTile: null,
   pad: { x: 0, y: 0 },
-  setKey(k, val) { this.keys[k] = val; }
+  setKey(k, val) { this.keys[k] = val; },
+  clear() { this.keys = {}; this.targetTile = null; this.pad.x = 0; this.pad.y = 0; }
 };
 
 const Game = (() => {
@@ -39,12 +40,14 @@ const Game = (() => {
         if (!UI.isModalOpen() && inExplore()) { Input.keys[e.code] = true; Input.targetTile = null; e.preventDefault(); }
       }
       if ((e.code === 'Space' || e.code === 'Enter') && inExplore() && !UI.isModalOpen() && !e.repeat) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); interact(); }
-      if ((e.code === 'Escape' || e.code === 'KeyM') && !e.repeat && !e.defaultPrevented && document.getElementById('title-screen').classList.contains('hidden') && !inDuel()) {
+      // e.key follows the keyboard layout (AZERTY included); Escape belongs to the pause menu.
+      if ((e.key === 'm' || e.key === 'M') && !e.repeat && !e.ctrlKey && !e.metaKey && inExplore()) {
         if (!UI.isModalOpen()) UI.openMainMenu('deck');
-        else if (e.code === 'KeyM') UI.closeTopModal();
+        else UI.closeTopModal();
       }
     });
     window.addEventListener('keyup', e => { Input.keys[e.code] = false; });
+    window.addEventListener('blur', () => Input.clear());
 
     canvas.addEventListener('pointerdown', e => {
       if (UI.isModalOpen() || inDuel()) return;
@@ -93,13 +96,29 @@ const Game = (() => {
     return { gold, xp, first: n === 0 };
   }
 
-  function startNewGame() {
+  async function startNewGame() {
     AudioEngine.init(); AudioEngine.SFX.click();
+    if (localStorage.getItem(SAVE_KEY)) {
+      const yes = await Salle.confirm('Commencer une nouvelle partie ?\nLa sauvegarde actuelle (niveau, cartes, Deniers, médailles) sera remplacée et ne pourra pas être récupérée.',
+        { ok: 'Nouvelle partie' });
+      if (!yes) return false;
+    }
     state = fresh();
     Shop.refreshSingles();
     enterWorld();
     UI.toast('Bienvenue sur Insula Prima ! Le Laboratoire du Professeur Mason se trouve au sud-ouest.');
+    return true;
   }
+  /* "Load" from inside a game: it drops whatever happened since the last save. */
+  async function reloadSave() {
+    if (!localStorage.getItem(SAVE_KEY)) { UI.toast('Aucune sauvegarde à charger.'); return; }
+    const yes = await Salle.confirm('Recharger la dernière sauvegarde ?\nLes changements faits depuis seront perdus.', { ok: 'Recharger' });
+    if (!yes) return;
+    UI.closeAllModals();
+    loadSavedGame();
+  }
+  const inGame = () => document.getElementById('title-screen').classList.contains('hidden');
+  const saveIfPlaying = () => { if (inGame()) saveProgress(false); };
   function loadSavedGame() {
     AudioEngine.init(); AudioEngine.SFX.click();
     const raw = localStorage.getItem(SAVE_KEY);
@@ -124,15 +143,25 @@ const Game = (() => {
     document.getElementById('touch-dpad').classList.remove('hidden');
     const mb = document.getElementById('menu-fab'); if (mb) mb.classList.remove('hidden');
     updateHUD();
-    AudioEngine.setBGM(MAPS[state.mapId].bgm);
+    AudioEngine.setBGM(bgmNow());
   }
   function backToTitle() {
+    saveIfPlaying();
+    Duel.abort();
+    Input.clear();
     UI.closeAllModals();
     document.getElementById('title-screen').classList.remove('hidden');
     document.getElementById('explore-hud').classList.add('hidden');
     document.getElementById('touch-dpad').classList.add('hidden');
     const mb = document.getElementById('menu-fab'); if (mb) mb.classList.add('hidden');
     AudioEngine.setBGM('title');
+  }
+
+  let inPort = false;
+  function bgmNow() {
+    const edge = inPort ? 24.6 : 25.6;
+    inPort = state.mapId === 'island' && state.px > 26 && state.px < 40 && state.py > edge;
+    return inPort ? 'port' : MAPS[state.mapId].bgm;
   }
 
   function updateHUD() {
@@ -214,6 +243,7 @@ const Game = (() => {
         stepAcc += moved;
         if (stepAcc >= 1) { stepAcc -= 1; onStep(); }
       } else if (Input.targetTile) { Input.targetTile = null; }
+      AudioEngine.setBGM(bgmNow());
       const prev = Math.floor(state.walkFrame);
       state.walkFrame += dt * 7.5;
       if (Math.floor(state.walkFrame) !== prev) AudioEngine.SFX.step();
@@ -246,7 +276,7 @@ const Game = (() => {
     if (nearby) {
       prompt.classList.remove('hidden');
       const d = nearby.data;
-      document.getElementById('interact-label').textContent = nearby.type === 'portal' ? d.label : nearby.type === 'sign' ? `Lire : ${d.title}` : d.prompt || `Parler à ${d.name}`;
+      document.getElementById('interact-label').textContent = nearby.type === 'portal' ? (d.harborOffice && state.champion ? 'Entrer : Capitainerie' : d.label) : nearby.type === 'sign' ? `Lire : ${d.title}` : d.prompt || `Parler à ${d.name}`;
     } else prompt.classList.add('hidden');
   }
 
@@ -256,7 +286,7 @@ const Game = (() => {
     Input.targetTile = null; fadeAlpha = 1;
     if (AudioEngine.SFX[sound]) AudioEngine.SFX[sound]();
     updateHUD();
-    AudioEngine.setBGM(MAPS[mapId].bgm);
+    AudioEngine.setBGM(bgmNow());
     saveProgress(false);
     detectNearby();
   }
@@ -271,6 +301,7 @@ const Game = (() => {
     if (nearby.type === 'sign') { AudioEngine.SFX.sign(); state.seenSigns[d.title] = true; UI.openSign(d); return; }
 
     if (nearby.type === 'portal') {
+      if (d.harborOffice && state.champion) return openPortDialogue();
       if (d.locked) { AudioEngine.SFX.error(); UI.toast('🔒 ' + d.locked); return; }
       if (d.requiresAllMedals && !(state.medals.ignis && state.medals.natura && state.medals.aqua)) {
         AudioEngine.SFX.error();
@@ -356,7 +387,7 @@ const Game = (() => {
     UI.closeDialogue(); saveProgress(false); UI.toast(`🎉 Deck ${label} (30 cartes) ajouté à ta collection !`);
   }
   function openClinicDialogue() {
-    UI.openDialogue('Sœur Clara', 'Soigneuse du Valetudinarium', '✚', 'Bienvenue au Valetudinarium ! Nos herbes médicinales revigorent vos cartes et bénissent votre voyage.', [
+    UI.openDialogue('Sœur Clara', 'Soigneuse du Valetudinarium', '✚', 'Bienvenue au Valetudinarium ! Oh, vos créatures ont la mine toute chiffonnée... Laissez-les-moi un petit instant : une tisane, une prière, et les voilà fraîches comme à la sortie de leur carte.', [
       { label: '✨ Bénir le deck et sauvegarder', primary: true, action: () => { AudioEngine.SFX.energy(); saveProgress(false); UI.closeDialogue(); UI.toast('✚ Vos créatures sont en pleine forme et la partie est sauvegardée.'); } },
       { label: 'Merci', action: () => UI.closeDialogue() }
     ]);
@@ -379,7 +410,7 @@ const Game = (() => {
     const medals = Object.values(state.medals).filter(Boolean).length;
     UI.openDialogue('Socle de sauvegarde', 'Une carte au pied du crucifix', '✝', `Niveau ${state.level}, ${state.gold} Deniers, ${state.wins} victoire(s).\nDeck ${state.deck.length}/30, médailles ${medals}/3.`, [
       { label: '💾 Sauvegarder maintenant', primary: true, action: () => { UI.closeDialogue(); saveProgress(false); AudioEngine.SFX.bell(); UI.toast('✝ Partie sauvegardée au socle.'); } },
-      { label: '📂 Charger la sauvegarde', action: () => { UI.closeDialogue(); loadSavedGame(); } },
+      { label: '📂 Charger la sauvegarde', action: () => { reloadSave(); } },
       { label: '☰ Ouvrir le Menu', action: () => { UI.closeDialogue(); UI.openMainMenu('deck'); } },
       { label: 'Fermer', action: () => UI.closeDialogue() }
     ]);
@@ -586,6 +617,24 @@ const Game = (() => {
     c.beginPath(); c.arc(cx, cy - ts * 0.82 - bob, ts * 0.035, 0, 6.3); c.fill();
     c.fillStyle = '#1c1917'; c.fillRect(cx - 4, cy - ts * 0.58 - bob, 2, 3); c.fillRect(cx + 2, cy - ts * 0.58 - bob, 2, 3);
   }
+  /* Sister Clara: pink hair in two side loops, nurse cap with a green cross, white habit. */
+  function drawNurse(e, ts, cx, cy, bob) {
+    const c = ctx, head = cy - ts * 0.58 - bob;
+    c.fillStyle = '#cbd5e1'; c.beginPath(); c.moveTo(cx - ts * 0.15, head - ts * 0.06); c.lineTo(cx + ts * 0.15, head - ts * 0.06); c.lineTo(cx + ts * 0.2, head + ts * 0.25); c.lineTo(cx - ts * 0.2, head + ts * 0.25); c.closePath(); c.fill(); // short veil
+    c.strokeStyle = e.hair; c.lineWidth = Math.max(3, ts * 0.075);
+    for (const side of [-1, 1]) { c.beginPath(); c.arc(cx + side * ts * 0.2, head + ts * 0.07, ts * 0.075, 0, 6.3); c.stroke(); } // hair loops
+    c.fillStyle = e.color; c.strokeStyle = '#94a3b8'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(cx - ts * 0.14, cy - ts * 0.46 - bob); c.lineTo(cx + ts * 0.14, cy - ts * 0.46 - bob); c.lineTo(cx + ts * 0.22, cy + ts * 0.12); c.lineTo(cx - ts * 0.22, cy + ts * 0.12); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#92561d'; c.fillRect(cx - 1, cy - ts * 0.36 - bob, 2, ts * 0.15); c.fillRect(cx - ts * 0.045, cy - ts * 0.32 - bob, ts * 0.09, 2); // wooden pendant cross
+    c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(cx, head, ts * 0.14, 0, 6.3); c.fill();
+    c.fillStyle = e.hair; c.beginPath(); c.arc(cx, head - ts * 0.03, ts * 0.15, Math.PI, 0); c.fill();
+    c.fillRect(cx - ts * 0.15, head - ts * 0.035, ts * 0.045, ts * 0.1); c.fillRect(cx + ts * 0.105, head - ts * 0.035, ts * 0.045, ts * 0.1);
+    c.fillStyle = '#1c1917'; c.fillRect(cx - 4, head, 2, 3); c.fillRect(cx + 2, head, 2, 3);
+    c.strokeStyle = '#be185d'; c.beginPath(); c.arc(cx, head + ts * 0.05, ts * 0.035, 0.3, Math.PI - 0.3); c.stroke();
+    c.fillStyle = '#ffffff'; c.strokeStyle = '#94a3b8';
+    c.beginPath(); c.moveTo(cx - ts * 0.1, head - ts * 0.11); c.lineTo(cx - ts * 0.13, head - ts * 0.26); c.lineTo(cx + ts * 0.13, head - ts * 0.26); c.lineTo(cx + ts * 0.1, head - ts * 0.11); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#16a34a'; c.fillRect(cx - ts * 0.02, head - ts * 0.245, ts * 0.04, ts * 0.12); c.fillRect(cx - ts * 0.06, head - ts * 0.205, ts * 0.12, ts * 0.04);
+  }
   function drawPedestal(ts, cx, cy) {
     const c = ctx, glow = c.createRadialGradient(cx, cy - ts * 0.5, 2, cx, cy - ts * 0.5, ts * (1 + Math.sin(worldTime * 2) * 0.08));
     glow.addColorStop(0, 'rgba(253,224,71,.5)'); glow.addColorStop(1, 'rgba(253,224,71,0)');
@@ -697,7 +746,7 @@ const Game = (() => {
         for (const fx of [doorX - ts * 0.35, doorX + ts * 1.35]) { c.fillStyle = '#44403c'; c.fillRect(fx - 3, doorY + ts * 0.45, 6, ts * 0.55); c.fillStyle = '#78350f'; c.beginPath(); c.arc(fx, doorY + ts * 0.42, 7, 0, Math.PI); c.fill(); flameShape(fx, doorY + ts * 0.3, ts * 0.9); }
         break;
       case 'clinic':
-        c.fillStyle = '#dc2626'; c.fillRect(roofC - ts * 0.15, by + ts * 0.2, ts * 0.3, ts * 0.8); c.fillRect(roofC - ts * 0.4, by + ts * 0.45, ts * 0.8, ts * 0.3);
+        c.fillStyle = '#16a34a'; c.fillRect(roofC - ts * 0.15, by + ts * 0.2, ts * 0.3, ts * 0.8); c.fillRect(roofC - ts * 0.4, by + ts * 0.45, ts * 0.8, ts * 0.3);
         c.fillStyle = '#16a34a'; c.fillRect(bx + ts * 0.2, doorY + ts * 0.5, ts * 0.12, ts * 0.5); for (let k = 0; k < 4; k++) { c.fillStyle = ['#f472b6', '#fff', '#fde047', '#a78bfa'][k]; c.beginPath(); c.arc(bx + ts * 0.15 + k * 5, doorY + ts * 0.9, 2.4, 0, 6.3); c.fill(); }
         break;
       case 'citadel':
@@ -757,7 +806,7 @@ const Game = (() => {
     // médaillon
     const my = by + ts * 0.62;
     c.fillStyle = '#1c1917'; c.beginPath(); c.arc(roofC, my, ts * 0.3, 0, 6.3); c.fill(); c.strokeStyle = '#fbbf24'; c.lineWidth = 1.5; c.stroke();
-    c.font = `${Math.round(ts * 0.34)}px sans-serif`; c.fillText(b.badge, roofC, my + 1);
+    c.font = `${Math.round(ts * 0.34)}px sans-serif`; if (b.style === 'clinic') c.fillStyle = '#22c55e'; c.fillText(b.badge, roofC, my + 1);
   }
 
   function drawSignPost(s, ts) {
@@ -766,7 +815,7 @@ const Game = (() => {
     c.fillStyle = '#78350f'; c.fillRect(sx - 2.5, sy - ts * 0.02, 5, ts * 0.36);
     c.fillStyle = '#b45309'; c.strokeStyle = '#fde68a'; c.lineWidth = 1.4;
     c.beginPath(); c.roundRect(sx - ts * 0.3, sy - ts * 0.36, ts * 0.6, ts * 0.38, 4); c.fill(); c.stroke();
-    c.font = `${Math.round(ts * 0.26)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.icon || '🪧', sx, sy - ts * 0.16);
+    c.font = `${Math.round(ts * 0.26)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; if (s.icon === '✚') c.fillStyle = '#bbf7d0'; c.fillText(s.icon || '🪧', sx, sy - ts * 0.16);
     if (!state.seenSigns[s.title]) { const bob = Math.sin(worldTime * 4) * 2; c.fillStyle = '#fde047'; c.font = `bold ${Math.round(ts * 0.3)}px sans-serif`; c.fillText('!', sx + ts * 0.3, sy - ts * 0.42 + bob); }
   }
 
@@ -801,6 +850,7 @@ const Game = (() => {
     const bob = e.walkFrame ? Math.abs(Math.sin(e.walkFrame)) * 3.5 : Math.sin(worldTime * 3 + e.x) * 1.2;
     c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(cx, cy + ts * 0.14, ts * 0.26, ts * 0.11, 0, 0, 6.3); c.fill();
     if (e.isPriest) drawPriest(e, ts, cx, cy, bob);
+    else if (e.isNurse) drawNurse(e, ts, cx, cy, bob);
     else if (e.isPedestal) drawPedestal(ts * 1.45, cx, cy);
     else if (e.isMachine) {
       c.fillStyle = '#1e293b'; c.strokeStyle = '#38bdf8'; c.lineWidth = 2; c.fillRect(cx - ts * 0.24, cy - ts * 0.65, ts * 0.48, ts * 0.72); c.strokeRect(cx - ts * 0.24, cy - ts * 0.65, ts * 0.48, ts * 0.72);
@@ -817,8 +867,8 @@ const Game = (() => {
     }
     if (!e.isPlayer) {
       c.font = 'bold 10px Inter, sans-serif'; const tw = c.measureText(e.name).width;
-      c.fillStyle = 'rgba(12,10,9,.8)'; c.beginPath(); c.roundRect(cx - tw / 2 - 5, cy - ts * (e.isPedestal ? 2 : 0.98), tw + 10, 15, 4); c.fill();
-      c.fillStyle = '#fde68a'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(e.name, cx, cy - ts * (e.isPedestal ? 2 : 0.98) + 11);
+      c.fillStyle = 'rgba(12,10,9,.8)'; c.beginPath(); c.roundRect(cx - tw / 2 - 5, cy - ts * (e.isPedestal ? 2 : e.isNurse ? 1.26 : 0.98), tw + 10, 15, 4); c.fill();
+      c.fillStyle = '#fde68a'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(e.name, cx, cy - ts * (e.isPedestal ? 2 : e.isNurse ? 1.26 : 0.98) + 11);
     }
   }
   function drawMark(e, ts) {
@@ -834,7 +884,7 @@ const Game = (() => {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
     if (typeof Pad !== 'undefined') Pad.poll(dt);
-    update(dt);
+    if (!window.Salle || !Salle.isOpen()) { update(dt); Duel.tick(dt); }
     if (inExplore() || !document.getElementById('title-screen').classList.contains('hidden')) render();
     animId = requestAnimationFrame(loop);
   }
@@ -855,7 +905,7 @@ const Game = (() => {
   }
 
   return {
-    initCanvas, startNewGame, loadSavedGame, saveProgress, interact, updateHUD, addXp, addGold, setOutfit, grantCards, rewardFor, backToTitle,
+    initCanvas, startNewGame, loadSavedGame, reloadSave, saveIfPlaying, bgmNow, saveProgress, interact, updateHUD, addXp, addGold, setOutfit, grantCards, rewardFor, backToTitle,
     deckProblem, getState: () => state, reachabilityReport, walkableIn, grids, xpNeeded, enterWorld
   };
 })();

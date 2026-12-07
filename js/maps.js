@@ -178,11 +178,11 @@ const MAPS = {
       { x: 31, y: 11, target: 'home', label: 'Entrer : Domus Tua (votre maison)' },
       { x: 36, y: 11, locked: 'La maison de Corvus est verrouillée par une chaîne.', label: 'Porte close' },
       { x: 38, y: 6, target: 'club_aqua', label: 'Entrer : Club Aqua' },
-      { x: 28, y: 25, locked: 'La Capitainerie est fermée : le Capitaine Nauta n’ouvre qu’au Champion.', label: 'Porte close' }
+      { x: 28, y: 25, harborOffice: true, locked: 'La Capitainerie est fermée : le Capitaine Nauta n’ouvre qu’au Champion.', label: 'Porte close' }
     ],
     npcs: [
       { id: 'scout_leo', name: 'Éclaireur Léo', role: 'Guide d’Insula Prima', x: 23.8, y: 22.6, color: '#38bdf8', hair: '#fde047',
-        dialogue: 'Salut ! Lis les pancartes devant chaque bâtiment : elles disent qui t’attend à l’intérieur. Commence par le Laboratoire du Professeur Mason, au sud-ouest. Et l’église Sainte-Marie, près de la Citadelle, est toujours ouverte. Le Menu (bouton en haut à droite, touche M ou Échap) ouvre ton deck.' },
+        dialogue: 'Salut ! Lis les pancartes devant chaque bâtiment : elles disent qui t’attend à l’intérieur. Commence par le Laboratoire du Professeur Mason, au sud-ouest. Et l’église Sainte-Marie, près de la Citadelle, est toujours ouverte. Le Menu (bouton MENU, touche M, ou Y à la manette) ouvre ton deck.' },
       { id: 'captain_nauta', name: 'Capitaine Nauta', role: 'Maître du Port', x: 33.6, y: 28.2, color: '#0284c7', hair: '#f8fafc', action: 'port' },
       { id: 'field_flora', name: 'Jardinière Flora', role: 'Dresseuse des prés (+30 Deniers)', x: 7.5, y: 22.6, color: '#86efac', hair: '#365314',
         deckId: 'field_flora', reward: 30, xp: 25, dialogue: 'Mes chenilles deviendront de beaux papillons. Un petit duel entre les fleurs ?' },
@@ -212,7 +212,7 @@ const MAPS = {
   clinic: interior('Valetudinarium - Centre Médical', 15, 'clinic', null, (g) => {
     [2, 3, 10, 11].forEach(x => g[2][x] = 20); g[8][1] = 21; g[8][12] = 21; g[5][1] = 21; carve(g, 5, 4, 4, 3, 22);
   }, 'island', { bx: 14, by: 11 }, [
-    { id: 'nurse_clara', name: 'Sœur Clara', role: 'Soigneuse du Valetudinarium', x: 6.5, y: 2.4, color: '#ffffff', hair: '#f43f5e', action: 'clinic' },
+    { id: 'nurse_clara', name: 'Sœur Clara', role: 'Soigneuse du Valetudinarium', x: 6.5, y: 2.4, color: '#ffffff', hair: '#f472b6', isNurse: true, action: 'clinic' },
     { id: 'apothecary_galen', name: 'Apothicaire Galen', role: 'Botaniste (+50 Deniers)', x: 3.2, y: 5.5, color: '#10b981', hair: '#fef08a',
       deckId: 'adept_natura', reward: 50, xp: 45, dialogue: 'Mes créatures régénèrent leurs blessures à chaque tour. Voyons si ton deck peut percer ma défense !' }
   ]),

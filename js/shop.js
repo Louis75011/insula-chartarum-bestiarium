@@ -84,6 +84,9 @@ const Shop = (() => {
     boosterCards.push(pick(rares.length ? rares : pool));
     boosterCards.push(pick((series === 'reliques' || Math.random() < 0.45) && ultra.length ? ultra : (rares.length ? rares : pool)));
 
+    // The cards belong to the player as soon as they are paid; revealing is only for show.
+    Game.grantCards(boosterCards.map(c => c.id));
+
     revealed = boosterCards.map(() => false);
     renderBoosterCards();
     document.getElementById('booster-reveal-zone').classList.remove('hidden');
@@ -102,13 +105,11 @@ const Shop = (() => {
   function revealCard(i) {
     if (revealed[i]) return;
     revealed[i] = true;
-    const st = Game.getState(), c = boosterCards[i];
-    st.collection[c.id] = (st.collection[c.id] || 0) + 1;
+    const c = boosterCards[i];
     AudioEngine.SFX.draw();
     if ((c.stars || 1) >= 3) AudioEngine.SFX.medal();
     renderBoosterCards();
     if (revealed.every(Boolean)) AudioEngine.SFX.levelUp();
-    Game.saveProgress(false);
   }
   function revealAll() { boosterCards.forEach((_, i) => revealCard(i)); }
 

@@ -1,6 +1,7 @@
 /* ============================================================================
    INSULA CHARTARUM - Manette et navigation au clavier dans les fenêtres
-   - Exploration : stick gauche ou croix = déplacement, A = interagir, Start = menu
+   - Exploration : stick gauche ou croix = déplacement, A = interagir,
+     Y ou Select = menu de jeu (Start ouvre la pause, gérée par socle.js)
    - Fenêtres et duel : croix ou stick = changer de bouton, A = valider, B = fermer,
      LB / RB = changer d'onglet du menu
 ============================================================================ */
@@ -16,12 +17,14 @@ const Pad = (() => {
   }
 
   function focusables(c) { return [...c.querySelectorAll('button')].filter(vis); }
+  // Buttons marked data-pad-last (forfeit, mute...) are never the first one focused.
+  const firstOf = list => list.find(el => !el.hasAttribute('data-pad-last')) || list[0];
 
   function move(dir) {
     const c = container(); if (!c) return false;
     const list = focusables(c); if (!list.length) return true;
     let cur = list.includes(document.activeElement) ? document.activeElement : null;
-    if (!cur) { list[0].focus({ preventScroll: true }); list[0].scrollIntoView({ block: 'nearest', inline: 'nearest' }); return true; }
+    if (!cur) { const first = firstOf(list); first.focus({ preventScroll: true }); first.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return true; }
     const r0 = cur.getBoundingClientRect(); const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
     let best = null, bestScore = Infinity;
     for (const el of list) {
@@ -46,7 +49,7 @@ const Pad = (() => {
     const c = container(); if (!c) return;
     const el = document.activeElement;
     if (el && c.contains(el) && el.tagName === 'BUTTON' && vis(el)) el.click();
-    else { const l = focusables(c); if (l[0]) { l[0].focus(); } }
+    else { const first = firstOf(focusables(c)); if (first) first.focus(); }
   }
 
   function tab(delta) {
@@ -65,25 +68,33 @@ const Pad = (() => {
     const p = getPad();
     if (!p) { Input.pad.x = 0; Input.pad.y = 0; return; }
     const b = i => !!(p.buttons[i] && p.buttons[i].pressed);
+    if (window.Salle && Salle.isOpen()) {
+      // The pause menu owns the pad; remember held buttons so they do not fire on return.
+      for (let i = 0; i < p.buttons.length; i++) prev[i] = b(i);
+      Input.pad.x = 0; Input.pad.y = 0; hold.dir = null;
+      return;
+    }
     const edge = i => { const now = b(i); const was = prev[i]; prev[i] = now; return now && !was; };
     let ax = p.axes[0] || 0, ay = p.axes[1] || 0;
     if (Math.abs(ax) < 0.28) ax = 0; if (Math.abs(ay) < 0.28) ay = 0;
     if (b(14)) ax = -1; if (b(15)) ax = 1; if (b(12)) ay = -1; if (b(13)) ay = 1;
 
     const a = edge(0), bb = edge(1), start = edge(9), lb = edge(4), rb = edge(5);
+    const y = edge(3), select = edge(8), gameMenu = y || select;
+    if (Duel.flourishing() && (a || bb)) { Duel.skipFlourish(); return; }
     const modal = container();
     const explore = !modal && document.getElementById('title-screen').classList.contains('hidden');
 
     if (explore) {
       Input.pad.x = ax; Input.pad.y = ay;
       if (a) Game.interact();
-      if (start) UI.openMainMenu('deck');
+      if (gameMenu) UI.openMainMenu('deck');
       hold.dir = null;
       return;
     }
     Input.pad.x = 0; Input.pad.y = 0;
     const duel = modal && modal.id === 'duel-screen';
-    if (start && !duel && modal && modal.id === 'main-menu-modal') UI.closeMainMenu();
+    if ((start || gameMenu) && modal && modal.id === 'main-menu-modal') UI.closeMainMenu();
     if (a) activate();
     if (bb && !duel && modal && modal.id !== 'title-screen') UI.closeTopModal();
     if (lb) tab(-1);

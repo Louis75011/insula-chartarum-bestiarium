@@ -1,7 +1,7 @@
 /* ============================================================================
    INSULA CHARTARUM - Extras : version, plein écran, service worker, démarrage
 ============================================================================ */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 
 (function () {
   const $ = id => document.getElementById(id);
@@ -39,6 +39,45 @@ const APP_VERSION = '1.1.0';
   // Démarrage
   Game.initCanvas();
   AudioEngine.setBGM('title');
+
+  // Common pause and settings menu (js/socle.js). Its buttons live in the HUD, the duel
+  // header and the title screen, so there is no floating button over the game.
+  Salle.init({
+    id: 'insula-chartarum-bestiarium',
+    music: true,
+    sfx: true,
+    onVolume: v => AudioEngine.setVolume(v),
+    difficulty: true,
+    controls: [
+      ['Marcher', 'ZQSD, WASD ou flèches', 'Stick gauche ou croix'],
+      ['Interagir', 'Espace ou Entrée', 'A'],
+      ['Menu de jeu (deck, profil)', 'M', 'Y ou Select'],
+      ['Changer d’onglet du menu', 'Souris', 'LB / RB'],
+      ['Choisir (fenêtres, duel)', 'Flèches', 'Croix ou stick'],
+      ['Valider', 'Entrée', 'A'],
+      ['Fermer une fenêtre', 'Échap', 'B'],
+      ['Passer « Invocation ! »', 'Entrée ou Espace', 'A ou B'],
+      ['Pause et réglages', 'Échap', 'Start'],
+      ['Plein écran', 'F', '-']
+    ],
+    onPause: () => { Input.clear(); document.body.classList.add('game-paused'); },
+    onResume: () => { Input.clear(); document.body.classList.remove('game-paused'); },
+    onTitle: () => Game.backToTitle(),
+    onLeave: () => Game.saveIfPlaying(),
+    leaveWarning: 'Votre progression (cartes, Deniers, position) est enregistrée. Un duel en cours n’est pas sauvegardé : il faudra le recommencer.',
+    canOpenByKey: () => !UI.isModalOpen(),
+    canOpenByPad: () => !UI.isModalOpen(),
+    button: false
+  });
+
+  // "Invocation !" flourish: a click, Enter or Space skips it (the pad is handled in pad.js).
+  $('summon-fx').addEventListener('click', () => Duel.skipFlourish());
+  window.addEventListener('keydown', e => {
+    if (!Duel.flourishing() || (e.code !== 'Enter' && e.code !== 'NumpadEnter' && e.code !== 'Space')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat) Duel.skipFlourish();
+  }, true);
 
   // Service worker (hors fichier:// et hors localhost de test)
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

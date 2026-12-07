@@ -97,6 +97,34 @@
   .step-coin-pop { animation: floatUp 1.8s forwards ease-out; }
   button:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
   .hd-btn:focus-visible, .hd-btn-primary:focus-visible { box-shadow: 0 0 0 3px rgba(253,224,71,.55); }
+
+  /* Touch d-pad: small screens, and any device whose main pointer is a finger */
+  #touch-dpad button { touch-action: none; }
+  @media (min-width: 640px) { #touch-dpad:not(.hidden) { display: none; } }
+  @media (min-width: 640px) and (pointer: coarse) { #touch-dpad:not(.hidden) { display: grid; } }
+
+  #title-screen { overflow-y: auto; }
+  #title-screen > div { margin: auto; flex-shrink: 0; }
+  .title-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+  .duel-bar { flex-wrap: wrap; gap: 6px; }
+
+  /* "Invocation !" flourish */
+  #summon-fx { position: absolute; inset: 0; z-index: 45; overflow: hidden; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  #summon-fx.hidden { display: none; }
+  #summon-fx > * { position: absolute; }
+  .summon-flash { inset: 0; background: #e0f2fe; animation: summonFlash 1.1s ease-out forwards; }
+  .summon-circle { width: min(70vmin, 420px); height: min(70vmin, 420px); border-radius: 50%; border: 4px double #fde047;
+    box-shadow: 0 0 40px #38bdf8, inset 0 0 60px #6366f1; animation: summonCircle 1.1s ease-out forwards; }
+  .summon-circle::before, .summon-circle::after { content: ''; position: absolute; inset: 14.6%; border: 2px solid #bae6fd; }
+  .summon-circle::after { transform: rotate(45deg); }
+  .summon-banner { left: 0; right: 0; padding: 12px; text-align: center; background: linear-gradient(90deg, transparent, rgba(30,27,75,.95) 18%, rgba(30,27,75,.95) 82%, transparent);
+    border-top: 2px solid #fde047; border-bottom: 2px solid #fde047; animation: summonBanner 1.1s ease-out forwards; }
+  .summon-banner b { display: block; font-family: 'Cinzel', serif; font-size: clamp(28px, 8vw, 52px); color: #fde047; text-shadow: 0 0 18px #f59e0b; }
+  .summon-banner span { font-size: 14px; color: #e0f2fe; }
+  @keyframes summonFlash { 0% { opacity: .9; } 25% { opacity: .15; } 100% { opacity: 0; } }
+  @keyframes summonCircle { 0% { opacity: 0; transform: scale(.2) rotate(0deg); } 30% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15) rotate(100deg); } }
+  @keyframes summonBanner { 0% { opacity: 0; transform: scaleY(.1); } 20% { opacity: 1; transform: scaleY(1); } 100% { opacity: 1; transform: scaleY(1); } }
+  body.game-paused #summon-fx * { animation-play-state: paused; }
 </style>
 </head>
 <body>
@@ -142,15 +170,12 @@
 
       <!-- Bouton MENU Principal & Raccourcis Audio/Écran -->
       <div class="flex items-center gap-1.5 pointer-events-auto">
-        <button onclick="UI.openMainMenu('deck')" id="btn-menu-hud" class="hd-btn-primary rounded-xl px-3.5 py-2 text-xs sm:text-sm shadow-lg flex items-center gap-1.5" title="Menu : deck, bestiaire, profil, sauvegarde (touche M ou Échap, Start à la manette)">
+        <button onclick="UI.openMainMenu('deck')" id="btn-menu-hud" class="hd-btn-primary rounded-xl px-3.5 py-2 text-xs sm:text-sm shadow-lg flex items-center gap-1.5" title="Menu : deck, bestiaire, profil, sauvegarde (touche M, Y à la manette)">
           <span>☰</span><span>MENU</span><span class="hidden md:inline text-[10px] opacity-80">(M)</span>
         </button>
-        <button onclick="AudioEngine.toggleMusic()" id="btn-music" class="hd-btn rounded-lg px-2.5 py-2 text-xs font-semibold" title="Activer / Couper la Musique">
-          🎵
-        </button>
-        <button onclick="AudioEngine.toggleSfx()" id="btn-sfx" class="hd-btn rounded-lg px-2.5 py-2 text-xs font-semibold" title="Activer / Couper les Bruitages">
-          🔊
-        </button>
+        <button onclick="Salle.open()" id="btn-pause" class="hd-btn rounded-lg px-2.5 py-2 text-xs font-semibold" title="Pause et réglages (Échap, Start)" aria-label="Pause et réglages">⏸</button>
+        <button onclick="AudioEngine.toggleMusic()" id="btn-music" data-mute="music" class="hd-btn rounded-lg px-2.5 py-2 text-xs font-semibold" title="Activer / Couper la Musique">🎵</button>
+        <button onclick="AudioEngine.toggleSfx()" id="btn-sfx" data-mute="sfx" class="hd-btn rounded-lg px-2.5 py-2 text-xs font-semibold" title="Activer / Couper les Bruitages">🔊</button>
         <button onclick="toggleFullscreen()" id="btn-fs" class="hd-btn rounded-lg px-2.5 py-2 text-xs font-semibold" title="Plein écran (F)">⛶</button>
         <button onclick="UI.cycleAspect()" id="btn-aspect" class="hd-btn rounded-lg px-2 py-2 text-xs font-semibold hidden sm:inline-block" title="Format d'affichage">
           🖥️ Auto
@@ -176,24 +201,24 @@
     </div>
 
     <!-- Pavé directionnel tactile -->
-    <div id="touch-dpad" class="hidden sm:hidden absolute bottom-4 left-4 z-20 grid grid-cols-3 gap-1 w-32 h-32 opacity-85">
+    <div id="touch-dpad" class="hidden absolute bottom-4 left-4 z-20 grid grid-cols-3 gap-1 w-32 h-32 opacity-85">
       <div></div>
-      <button onpointerdown="Input.setKey('ArrowUp',true)" onpointerup="Input.setKey('ArrowUp',false)" onpointerleave="Input.setKey('ArrowUp',false)" class="hd-btn rounded-lg flex items-center justify-center text-lg">▲</button>
+      <button onpointerdown="Input.setKey('ArrowUp',true)" onpointerup="Input.setKey('ArrowUp',false)" onpointerleave="Input.setKey('ArrowUp',false)" onpointercancel="Input.setKey('ArrowUp',false)" class="hd-btn rounded-lg flex items-center justify-center text-lg">▲</button>
       <div></div>
-      <button onpointerdown="Input.setKey('ArrowLeft',true)" onpointerup="Input.setKey('ArrowLeft',false)" onpointerleave="Input.setKey('ArrowLeft',false)" class="hd-btn rounded-lg flex items-center justify-center text-lg">◀</button>
+      <button onpointerdown="Input.setKey('ArrowLeft',true)" onpointerup="Input.setKey('ArrowLeft',false)" onpointerleave="Input.setKey('ArrowLeft',false)" onpointercancel="Input.setKey('ArrowLeft',false)" class="hd-btn rounded-lg flex items-center justify-center text-lg">◀</button>
       <button onclick="Game.interact()" class="hd-btn-primary rounded-lg flex items-center justify-center text-xs font-bold">OK</button>
-      <button onpointerdown="Input.setKey('ArrowRight',true)" onpointerup="Input.setKey('ArrowRight',false)" onpointerleave="Input.setKey('ArrowRight',false)" class="hd-btn rounded-lg flex items-center justify-center text-lg">▶</button>
+      <button onpointerdown="Input.setKey('ArrowRight',true)" onpointerup="Input.setKey('ArrowRight',false)" onpointerleave="Input.setKey('ArrowRight',false)" onpointercancel="Input.setKey('ArrowRight',false)" class="hd-btn rounded-lg flex items-center justify-center text-lg">▶</button>
       <div></div>
-      <button onpointerdown="Input.setKey('ArrowDown',true)" onpointerup="Input.setKey('ArrowDown',false)" onpointerleave="Input.setKey('ArrowDown',false)" class="hd-btn rounded-lg flex items-center justify-center text-lg">▼</button>
+      <button onpointerdown="Input.setKey('ArrowDown',true)" onpointerup="Input.setKey('ArrowDown',false)" onpointerleave="Input.setKey('ArrowDown',false)" onpointercancel="Input.setKey('ArrowDown',false)" class="hd-btn rounded-lg flex items-center justify-center text-lg">▼</button>
       <div></div>
     </div>
 
 
     <!-- Bouton MENU toujours visible -->
-    <button id="menu-fab" onclick="UI.toggleMainMenu()" class="hidden absolute bottom-4 right-4 z-20 hd-btn-primary rounded-full px-4 py-3 text-sm shadow-xl flex items-center gap-2" title="Ouvrir le menu (M, Échap ou Start)">
+    <button id="menu-fab" onclick="UI.toggleMainMenu()" class="hidden absolute bottom-4 right-4 z-20 hd-btn-primary rounded-full px-4 py-3 text-sm shadow-xl flex items-center gap-2" title="Ouvrir le menu (M, ou Y à la manette)">
       <span class="text-lg leading-none">☰</span><span class="font-bold">MENU</span>
     </button>
-    <div class="absolute bottom-1 left-2 z-10 text-[10px] text-stone-500 pointer-events-none"><span data-version>v1.0.0</span> • F = plein écran</div>
+    <div class="absolute bottom-1 left-2 z-10 text-[10px] text-stone-500 pointer-events-none"><span data-version>v1.2.0</span> • F = plein écran</div>
 
     <!-- ÉCRAN TITRE HD-2D -->
     <div id="title-screen" class="absolute inset-0 z-40 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-stone-950/75 via-stone-900/70 to-stone-950/90 backdrop-blur-[2px]">
@@ -219,8 +244,14 @@
           </button>
           <button onclick="toggleFullscreen()" class="hd-btn rounded-xl px-4 py-3 text-sm font-semibold" title="Plein écran (F)">⛶ Plein écran</button>
         </div>
+        <div class="title-tools">
+          <button id="btn-portal" onclick="Salle.goPortal()" data-pad-last class="hd-btn rounded-lg px-3 py-2 text-xs font-semibold">🎲 Salle de jeux</button>
+          <button onclick="Salle.open()" class="hd-btn rounded-lg px-3 py-2 text-xs font-semibold" title="Pause et réglages (Échap, Start)">⚙️ Réglages</button>
+          <button onclick="AudioEngine.toggleMusic()" data-mute="music" data-long class="hd-btn rounded-lg px-3 py-2 text-xs font-semibold">🎵 Musique</button>
+          <button onclick="AudioEngine.toggleSfx()" data-mute="sfx" data-long class="hd-btn rounded-lg px-3 py-2 text-xs font-semibold">🔊 Bruitages</button>
+        </div>
         <div class="mt-5 pt-4 border-t border-amber-800/40 flex flex-wrap justify-center gap-4 text-[11px] text-stone-400">
-          <span>🎮 Clavier ZQSD/Flèches, manette, tactile • M ou Échap = Menu</span>
+          <span>🎮 Clavier ZQSD/Flèches, manette, tactile • M = Menu • Échap = Pause</span>
           <span>🃏 67 Cartes Uniques & Évolutions</span>
           <span>⛵ Deuxième Monde Débloquable</span>
         </div>
@@ -456,8 +487,8 @@
               <h3 class="font-cinzel text-base font-bold text-amber-300">💾 Gestion de la Sauvegarde</h3>
               <div class="flex flex-wrap gap-2">
                 <button onclick="Game.saveProgress(true)" class="hd-btn-primary rounded-lg px-4 py-2 text-xs sm:text-sm">Sauvegarder Maintenant</button>
-                <button onclick="Game.loadSavedGame(); UI.closeMainMenu();" class="hd-btn rounded-lg px-4 py-2 text-xs sm:text-sm">Charger la Sauvegarde</button>
-                <button onclick="Game.startNewGame(); UI.closeMainMenu();" class="hd-btn rounded-lg px-4 py-2 text-xs sm:text-sm text-red-300 border-red-800">Nouvelle Partie</button>
+                <button onclick="Game.reloadSave()" class="hd-btn rounded-lg px-4 py-2 text-xs sm:text-sm">Charger la Sauvegarde</button>
+                <button onclick="Game.startNewGame().then(ok => { if (ok) UI.closeMainMenu(); })" class="hd-btn rounded-lg px-4 py-2 text-xs sm:text-sm text-red-300 border-red-800">Nouvelle Partie</button>
               </div>
             </div>
 
@@ -465,8 +496,8 @@
               <h3 class="font-cinzel text-base font-bold text-amber-300">🖥️ Affichage & Audio</h3>
               <div class="flex flex-wrap gap-2">
                 <button onclick="UI.cycleAspect()" class="hd-btn rounded-lg px-3 py-2 text-xs">Changer Format (Auto / 16:9 / 9:16)</button>
-                <button onclick="AudioEngine.toggleMusic()" class="hd-btn rounded-lg px-3 py-2 text-xs">Musique On/Off</button>
-                <button onclick="AudioEngine.toggleSfx()" class="hd-btn rounded-lg px-3 py-2 text-xs">Bruitages On/Off</button>
+                <button onclick="AudioEngine.toggleMusic()" data-mute="music" data-long class="hd-btn rounded-lg px-3 py-2 text-xs">🎵 Musique</button>
+                <button onclick="AudioEngine.toggleSfx()" data-mute="sfx" data-long class="hd-btn rounded-lg px-3 py-2 text-xs">🔊 Bruitages</button>
               </div>
             </div>
           </div>
@@ -478,7 +509,8 @@
             <p><strong>3. Dresseurs et Pièges face verso :</strong> Les <em>Objets</em> et <em>Dresseurs</em> s'activent aussitôt. Les <em>Pièges</em> se posent face verso et se déclenchent quand l'adversaire attaque.</p>
             <p><strong>4. Deniers :</strong> Ils proviennent des duels, d'un petit pécule glané au fil des pas et du rachat de doublons. Dépensez-les au Négoce (boutique du sud-est de l'île) en boosters et en cartes à l'unité.</p>
             <p><strong>5. Deck :</strong> 30 cartes exactement, 4 exemplaires au plus d'une même carte (Énergies illimitées). Le bouton « Équilibrer Auto » compose un deck cohérent avec votre collection.</p>
-            <p><strong>6. Commandes :</strong> Flèches ou ZQSD/WASD pour marcher, Espace ou Entrée pour interagir, M ou Échap pour le menu, F pour le plein écran. À la manette : stick pour marcher, A pour valider, B pour fermer, Start pour le menu, LB/RB pour changer d'onglet.</p>
+            <p><strong>6. Commandes :</strong> Flèches ou ZQSD/WASD pour marcher, Espace ou Entrée pour interagir, M pour le menu, Échap pour la pause (ou pour fermer une fenêtre), F pour le plein écran. À la manette : stick pour marcher, A pour valider, B pour fermer, Y ou Select pour le menu, Start pour la pause, LB/RB pour changer d'onglet.</p>
+            <p><strong>7. Difficulté :</strong> à régler dans la pause. Elle change la façon de jouer de l'adversaire en duel, jamais les récompenses.</p>
           </div>
         </div>
       </div>
@@ -486,14 +518,17 @@
 
     <!-- PLATEAU DE DUEL COMPLET -->
     <div id="duel-screen" class="hidden absolute inset-0 z-30 flex flex-col bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 text-stone-100 overflow-hidden">
-      <div class="px-3 py-1.5 bg-stone-950/90 border-b border-amber-800/50 flex items-center justify-between text-xs">
+      <div class="duel-bar px-3 py-1.5 bg-stone-950/90 border-b border-amber-800/50 flex items-center justify-between text-xs">
         <div class="flex items-center gap-2">
           <span id="duel-opp-name" class="font-cinzel font-bold text-amber-300 text-sm">Disciple Marcus</span>
           <span id="duel-turn-badge" class="px-2 py-0.5 rounded bg-amber-900/70 text-amber-200 font-semibold">Tour 1 - À vous</span>
         </div>
         <div class="flex items-center gap-2">
           <span id="duel-energy-indicator" class="px-2 py-0.5 rounded bg-sky-950 border border-sky-600 text-sky-200">💎 Énergie : Disponible</span>
-          <button onclick="Duel.forfeit()" class="hd-btn rounded px-2.5 py-1 text-[11px] text-red-300 border-red-800">Abandonner</button>
+          <button onclick="Salle.open()" id="duel-btn-pause" data-pad-last class="hd-btn rounded px-2.5 py-1 text-[11px]" title="Pause et réglages (Échap, Start)" aria-label="Pause et réglages">⏸</button>
+          <button onclick="AudioEngine.toggleMusic()" id="duel-btn-music" data-mute="music" data-pad-last class="hd-btn rounded px-2.5 py-1 text-[11px]" title="Activer / Couper la Musique">🎵</button>
+          <button onclick="AudioEngine.toggleSfx()" id="duel-btn-sfx" data-mute="sfx" data-pad-last class="hd-btn rounded px-2.5 py-1 text-[11px]" title="Activer / Couper les Bruitages">🔊</button>
+          <button onclick="Duel.forfeit()" id="duel-btn-forfeit" data-pad-last class="hd-btn rounded px-2.5 py-1 text-[11px] text-red-300 border-red-800">Abandonner</button>
         </div>
       </div>
 
@@ -560,8 +595,8 @@
             <div class="flex items-center justify-between mb-1 px-1">
               <span class="text-[11px] text-amber-300/90 font-semibold">Votre Main (cliquez une carte pour la jouer)</span>
               <div class="flex gap-2">
-                <button id="btn-retreat" onclick="Duel.retreatActive()" class="hd-btn rounded px-2.5 py-0.5 text-[11px]">🔄 Retraite</button>
-                <button id="btn-end-turn" onclick="Duel.endPlayerTurn()" class="hd-btn-primary rounded px-3 py-0.5 text-xs">Fin du Tour ➔</button>
+                <button id="btn-retreat" data-pad-last onclick="Duel.retreatActive()" class="hd-btn rounded px-2.5 py-0.5 text-[11px]">🔄 Retraite</button>
+                <button id="btn-end-turn" data-pad-last onclick="Duel.endPlayerTurn()" class="hd-btn-primary rounded px-3 py-0.5 text-xs">Fin du Tour ➔</button>
               </div>
             </div>
             <div id="player-hand-row" class="flex items-center gap-2 overflow-x-auto pb-1 min-h-[116px]"></div>
@@ -585,11 +620,18 @@
           </div>
         </div>
       </div>
+
+      <div id="summon-fx" class="hidden" role="status">
+        <div class="summon-flash"></div>
+        <div class="summon-circle"></div>
+        <div class="summon-banner"><b>Invocation !</b><span id="summon-name"></span></div>
+      </div>
     </div>
 
   </div>
 </div>
 
+<script src="js/socle.js"></script>
 <script src="js/cards-data.js"></script>
 <script src="js/cardart.js"></script>
 <script src="js/cards-render.js"></script>
