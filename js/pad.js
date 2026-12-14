@@ -59,9 +59,18 @@ const Pad = (() => {
     UI.switchMenuTab(order[(Math.max(0, cur) + delta + order.length) % order.length]);
   }
 
+  // Every connected pad merged into one (a button pressed on any pad counts, the stick pushed furthest wins):
+  // two people with two pads can both walk the menus and the duel choices.
   function getPad() {
-    const pads = (navigator.getGamepads && navigator.getGamepads()) || [];
-    return [...pads].find(p => p && p.connected) || null;
+    const pads = [...((navigator.getGamepads && navigator.getGamepads()) || [])].filter(p => p && p.connected);
+    if (!pads.length) return null;
+    const buttons = [];
+    const axes = [0, 0];
+    pads.forEach(pad => {
+      pad.buttons.forEach((b, i) => { buttons[i] = { pressed: !!((buttons[i] && buttons[i].pressed) || (b && b.pressed)) }; });
+      [0, 1].forEach(i => { const v = pad.axes[i] || 0; if (Math.abs(v) > Math.abs(axes[i])) axes[i] = v; });
+    });
+    return { buttons, axes };
   }
 
   function poll(dt) {
@@ -80,7 +89,7 @@ const Pad = (() => {
     if (Math.abs(ax) < 0.28) ax = 0; if (Math.abs(ay) < 0.28) ay = 0;
     if (b(14)) ax = -1; if (b(15)) ax = 1; if (b(12)) ay = -1; if (b(13)) ay = 1;
 
-    const a = edge(0), bb = edge(1), start = edge(9), lb = edge(4), rb = edge(5);
+    const a = edge(0), bb = edge(1), lb = edge(4), rb = edge(5);
     const y = edge(3), select = edge(8), gameMenu = y || select;
     if (Duel.flourishing() && (a || bb)) { Duel.skipFlourish(); return; }
     const modal = container();
@@ -95,7 +104,8 @@ const Pad = (() => {
     }
     Input.pad.x = 0; Input.pad.y = 0;
     const duel = modal && modal.id === 'duel-screen';
-    if ((start || gameMenu) && modal && modal.id === 'main-menu-modal') UI.closeMainMenu();
+    // Start belongs to the pause menu (socle.js); Y and Select still close the game menu.
+    if (gameMenu && modal && modal.id === 'main-menu-modal') UI.closeMainMenu();
     if (a) activate();
     if (bb && !duel && modal && modal.id !== 'title-screen') UI.closeTopModal();
     if (lb) tab(-1);

@@ -1,7 +1,7 @@
 /* ============================================================================
    INSULA CHARTARUM - Extras : version, plein écran, service worker, démarrage
 ============================================================================ */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 
 (function () {
   const $ = id => document.getElementById(id);
@@ -68,7 +68,8 @@ const APP_VERSION = '1.4.0';
     onLeave: () => Game.saveIfPlaying(),
     leaveWarning: 'Votre progression (cartes, Deniers, position) est enregistrée. Un duel en cours n’est pas sauvegardé : il faudra le recommencer.',
     canOpenByKey: () => !UI.isModalOpen(),
-    canOpenByPad: () => !UI.isModalOpen(),
+    // Start opens the pause over any window (it only waits for the opening signatures to end).
+    canOpenByPad: () => !(window.SalleIntro && window.SalleIntro.active()),
     button: false,
     saveKeys: [Game.SAVE_KEY, 'insula_chartarum_mute'],
     records: () => Records.rows(),

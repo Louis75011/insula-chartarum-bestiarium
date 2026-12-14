@@ -42,6 +42,8 @@ Jeu d'exploration et de duels de cartes en HD-2D, jouable directement dans le na
 | Fermer une fenêtre | Échap | B | bouton Fermer |
 | Plein écran | F | - | bouton ⛶ |
 
+Toutes les manettes branchées sont lues ensemble (un bouton pressé sur l'une ou l'autre compte) : deux personnes peuvent chacune choisir avec la leur dans les menus, les fenêtres et le duel, qui reste un duel à un seul joueur. Au lancement, deux signatures (FloMilio, puis Waitoz) passent d'une touche, d'un clic ou d'un bouton de manette ; `?nointro` dans l'adresse les supprime, et le menu Pause permet de les couper (« Écrans d'ouverture »). Start ouvre la pause même au-dessus d'une fenêtre.
+
 ## Pause et réglages
 
 Le menu de pause, commun aux jeux de la salle, fige le monde et le duel (adversaire compris). On y règle la musique, les bruitages et la difficulté, on revoit les commandes, on revient au titre ou à la salle de jeux. La progression est enregistrée en quittant ; un duel en cours ne l'est pas.
@@ -100,12 +102,14 @@ js/ui.js                fenêtres, menu, profil et quêtes
 js/records.js           records affichés dans le menu de pause
 js/deckeditor.js        éditeur de deck et bestiaire
 js/guide.js             bulles d'aide (exploration, duel, résumé)
+js/intro.js             signatures d'ouverture (FloMilio, Waitoz)
 js/pad.js               manette et navigation au clavier dans les fenêtres
 js/extras.js            plein écran, version, service worker, démarrage
 img/partage.jpg         bannière affichée quand le lien est partagé
 sw.js                   service worker (réseau d'abord, cache en secours)
 manifest.webmanifest    PWA
 vercel.json             en-têtes
+outils/controle_salle.mjs   contrôle (node) des signatures, des deux manettes et du bouton Pause
 ```
 
 Pour modifier les styles Tailwind, recompiler la feuille :
